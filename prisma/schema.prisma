@@ -1,0 +1,762 @@
+// Democracy Project — Database Schema
+// PostgreSQL with Prisma ORM
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearch"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────
+
+enum VerificationTier {
+  VISITOR  // L0 — anonymous browsing, no vote
+  MEMBER   // L1 — email verified, 1x vote
+  CITIZEN  // L2 — 2FA enabled, 2x vote
+  VERIFIED // L3 — government eID, 3x vote
+  EXPERT   // L4 — credential verified, 3x vote + expert badge
+}
+
+enum ProposalCategory {
+  CIVIL_RIGHTS
+  ECONOMIC_POLICY
+  DIGITAL_RIGHTS
+  ENVIRONMENT
+  HEALTHCARE
+  EDUCATION
+  GOVERNANCE
+  JUSTICE
+  LABOR_RIGHTS
+  IMMIGRATION
+}
+
+enum ProposalStatus {
+  DRAFT
+  ACTIVE
+  TRENDING
+  VIRAL
+  INCORPORATED
+  REJECTED
+  ARCHIVED
+}
+
+enum VoteType {
+  UP
+  DOWN
+}
+
+enum SeasonStatus {
+  UPCOMING
+  ACTIVE
+  INCORPORATION
+  COMPLETED
+}
+
+enum ArticleStatus {
+  ORIGINAL
+  AMENDED
+  INCORPORATED
+}
+
+enum NotificationType {
+  VOTE_RECEIVED
+  COMMENT_RECEIVED
+  REPLY_RECEIVED
+  PROPOSAL_STATUS_CHANGE
+  ACHIEVEMENT_EARNED
+  FOLLOWER_NEW
+  SEASON_START
+  SEASON_END
+  SYSTEM_ANNOUNCEMENT
+}
+
+enum ActivityType {
+  SIGNAL_CREATED
+  SIGNAL_SUPPORTED
+  PROPOSAL_CREATED
+  VOTE_CAST
+  COMMENT_POSTED
+  PROPOSAL_SHARED
+  ACHIEVEMENT_EARNED
+  PROFILE_COMPLETED
+  FIRST_LOGIN
+  DAILY_LOGIN
+  STREAK_BONUS
+}
+
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  MISINFORMATION
+  OFF_TOPIC
+  RACISM
+  SEXISM
+  RELIGIOUS_PERSECUTION
+  LGBTQ_DISCRIMINATION
+  FASCISM
+  GENOCIDE_INCITEMENT
+  CHILD_EXPLOITATION
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  ACTIONED
+  DISMISSED
+}
+
+enum ModerationStatus {
+  APPROVED
+  FLAGGED
+  BLOCKED
+}
+
+enum ReviewQueueStatus {
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  APPEALED
+  APPEAL_APPROVED
+  APPEAL_REJECTED
+}
+
+enum EmailStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  BOUNCED
+  FAILED
+}
+
+enum SignalStatus {
+  ACTIVE        // Collecting supports
+  IDEA          // Reached 50 supports, AI structured into Idea
+  PROPOSAL      // Reached 500 supports, full policy package
+  LEGISLATIVE   // Reached 5000 supports, formal legal text
+  ARCHIVED      // Expired or declined
+}
+
+// ─── Authentication & Users ───────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  image         String?
+  emailVerified DateTime?
+  passwordHash  String?
+
+  // Profile
+  bio     String? @db.Text
+  country String? @db.VarChar(3)
+  locale  String  @default("en") @db.VarChar(5)
+
+  // Verification tiers: VISITOR (L0), MEMBER (L1), CITIZEN (L2), VERIFIED (L3), EXPERT (L4)
+  tier      VerificationTier @default(MEMBER)
+  votePower Int              @default(1)
+
+  // Admin & moderation
+  isAdmin      Boolean @default(false)
+  isBanned     Boolean @default(false)
+  bannedReason String?
+
+  // Login tracking
+  lastLoginAt DateTime?
+  loginCount  Int       @default(0)
+
+  // Identity verification
+  phoneNumber   String?
+  phoneVerified Boolean  @default(false)
+  govIdVerified Boolean  @default(false)
+  govIdHash     String?  // Hashed gov ID for deduplication
+
+  // Expert verification
+  expertCredential String?
+  expertVerifiedAt DateTime?
+
+  // Payments
+  stripeCustomerId String? @unique
+
+  // Gamification
+  xp    Int @default(0)
+  level Int @default(1)
+
+  // Relations
+  proposals        Proposal[]
+  votes            Vote[]
+  comments         Comment[]
+  accounts         Account[]
+  sessions         Session[]
+  profile          UserProfile?
+  followers        UserFollow[]      @relation("UserFollowers")
+  following        UserFollow[]      @relation("UserFollowing")
+  notifications    Notification[]
+  activities       Activity[]
+  bookmarks        Bookmark[]
+  proposalViews    ProposalView[]
+  commentUpvotes   CommentUpvote[]
+  emailLogs        EmailLog[]
+  loginStreak      LoginStreak?
+  achievements     UserAchievement[]
+  proposalVersions ProposalVersion[] @relation("ProposalVersionAuthor")
+  reports          Report[]          @relation("ReportAuthor")
+  aiGenerations    AiGeneration[]
+  signals          Signal[]
+  signalSupports   SignalSupport[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+  @@index([tier])
+  @@map("users")
+}
+
+// NextAuth.js models
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ─── Signals (Stage 0 — citizen frustrations) ───────────────────
+
+model Signal {
+  id          String           @id @default(cuid())
+  text        String           @db.VarChar(280) // 280 chars max, like whitepaper
+  category    ProposalCategory?
+  status      SignalStatus     @default(ACTIVE)
+  supports    Int              @default(0)
+
+  // AI clustering
+  clusterId   String?          // AI-assigned cluster for similar signals
+  clusterName String?          // Human-readable cluster label
+
+  // Promotion — links to Proposal when promoted
+  promotedToId String?         @unique
+  promotedTo   Proposal?       @relation("SignalToProposal", fields: [promotedToId], references: [id])
+
+  // Season
+  seasonId String?
+  season   Season? @relation(fields: [seasonId], references: [id])
+
+  // Author
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
+
+  // Relations
+  signalSupports SignalSupport[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([supports])
+  @@index([category])
+  @@index([clusterId])
+  @@index([createdAt])
+  @@map("signals")
+}
+
+model SignalSupport {
+  id       String @id @default(cuid())
+  signalId String
+  signal   Signal @relation(fields: [signalId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([signalId, userId])
+  @@map("signal_supports")
+}
+
+// ─── User Profile ────────────────────────────────────────────────
+
+model UserProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  displayName   String?
+  avatarUrl     String?
+  website       String?
+  twitter       String?
+  github        String?
+  organization  String?
+  expertise     String[] // Array of expertise tags
+  publicProfile Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("user_profiles")
+}
+
+// ─── User Follow ─────────────────────────────────────────────────
+
+model UserFollow {
+  id          String   @id @default(cuid())
+  followerId  String
+  follower    User     @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  followingId String
+  following   User     @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+  @@map("user_follows")
+}
+
+// ─── Proposals ────────────────────────────────────────────────────
+
+model Proposal {
+  id            String           @id @default(cuid())
+  title         String
+  description   String           @db.Text
+  legalText     String?          @db.Text
+  originalInput String?          @db.Text
+  category      ProposalCategory
+  country       String           @default("ES") @db.VarChar(3)
+  status        ProposalStatus   @default(ACTIVE)
+
+  // Voting
+  upvotes   Int @default(0)
+  downvotes Int @default(0)
+  views     Int @default(0)
+
+  // Blockchain
+  vocdoniProcessId String? @unique
+
+  // Season
+  seasonId String?
+  season   Season? @relation(fields: [seasonId], references: [id])
+
+  // Author
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
+
+  // Relations
+  votes          Vote[]
+  comments       Comment[]
+  bookmarks      Bookmark[]
+  proposalViews  ProposalView[]
+  versions       ProposalVersion[]
+  reports        Report[]         @relation("ReportedProposal")
+  originSignal   Signal?          @relation("SignalToProposal")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([status])
+  @@index([createdAt])
+  @@index([upvotes])
+  @@map("proposals")
+}
+
+// ─── Votes ────────────────────────────────────────────────────────
+
+model Vote {
+  id       String   @id @default(cuid())
+  voteType VoteType
+  weight   Int      @default(1) // Based on user tier
+  voteHash String?  // Blockchain vote hash for verification
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+
+  proposalId String
+  proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, proposalId]) // One vote per user per proposal
+  @@index([proposalId])
+  @@index([userId])
+  @@map("votes")
+}
+
+// ─── Comments ─────────────────────────────────────────────────────
+
+model Comment {
+  id      String @id @default(cuid())
+  body    String @db.Text
+  upvotes Int    @default(0)
+
+  // Parent for threading
+  parentId String?
+  parent   Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies  Comment[] @relation("CommentReplies")
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+
+  proposalId String
+  proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  // Relations
+  upvoteRecords CommentUpvote[]
+  reports       Report[]       @relation("ReportedComment")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([proposalId])
+  @@map("comments")
+}
+
+// ─── Comment Upvotes ──────────────────────────────────────────────
+
+model CommentUpvote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commentId String
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, commentId])
+  @@map("comment_upvotes")
+}
+
+// ─── Bookmarks ────────────────────────────────────────────────────
+
+model Bookmark {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  proposalId String
+  proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, proposalId])
+  @@map("bookmarks")
+}
+
+// ─── Proposal Views ──────────────────────────────────────────────
+
+model ProposalView {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  proposalId String
+  proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  ip         String?  @db.VarChar(45)
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([proposalId, createdAt])
+  @@map("proposal_views")
+}
+
+// ─── Proposal Versions ───────────────────────────────────────────
+
+model ProposalVersion {
+  id          String   @id @default(cuid())
+  proposalId  String
+  proposal    Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  version     Int
+  title       String
+  description String   @db.Text
+  legalText   String?  @db.Text
+  changedById String
+  changedBy   User     @relation("ProposalVersionAuthor", fields: [changedById], references: [id])
+  changeNote  String?
+  createdAt   DateTime @default(now())
+
+  @@index([proposalId, version])
+  @@map("proposal_versions")
+}
+
+// ─── Seasons ──────────────────────────────────────────────────────
+
+model Season {
+  id                    String       @id @default(cuid())
+  number                Int
+  name                  String
+  startDate             DateTime
+  endDate               DateTime
+  incorporationStart    DateTime
+  status                SeasonStatus @default(UPCOMING)
+  proposalsIncorporated Int          @default(0)
+
+  proposals Proposal[]
+  signals   Signal[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("seasons")
+}
+
+// ─── Constitution Articles ────────────────────────────────────────
+
+model ConstitutionArticle {
+  id         String @id @default(cuid())
+  number     String // e.g. "Art. 1"
+  title      String
+  text       String @db.Text
+  titleGroup String // e.g. "Title I - Fundamental Rights"
+  orderIndex Int
+
+  status      ArticleStatus @default(ORIGINAL)
+  amendments  Int           @default(0)
+  lastAmended String?
+
+  // Source proposal that created/amended this article
+  sourceProposalId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([titleGroup])
+  @@map("constitution_articles")
+}
+
+// ─── Achievements ─────────────────────────────────────────────────
+
+model Achievement {
+  id          String @id @default(cuid())
+  name        String @unique
+  description String
+  icon        String
+  xpReward    Int    @default(0)
+  category    String @default("general")  // For grouping achievements
+  threshold   Int    @default(1)           // Numeric threshold to unlock
+  rarity      String @default("common")   // common, rare, epic, legendary
+
+  // Relations
+  userAchievements UserAchievement[]
+
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  earnedAt      DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+  @@map("user_achievements")
+}
+
+// ─── Notifications ────────────────────────────────────────────────
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  link      String?
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, read])
+  @@map("notifications")
+}
+
+// ─── Activity Log ─────────────────────────────────────────────────
+
+model Activity {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      ActivityType
+  xpEarned  Int          @default(0)
+  metadata  Json?
+  createdAt DateTime     @default(now())
+
+  @@index([userId, createdAt])
+  @@map("activities")
+}
+
+// ─── Login Streaks ────────────────────────────────────────────────
+
+model LoginStreak {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentStreak Int      @default(0)
+  longestStreak Int      @default(0)
+  lastLoginDate DateTime
+  updatedAt     DateTime @updatedAt
+
+  @@map("login_streaks")
+}
+
+// ─── Reports (Content Moderation) ─────────────────────────────────
+
+model Report {
+  id          String       @id @default(cuid())
+  reporterId  String
+  reporter    User         @relation("ReportAuthor", fields: [reporterId], references: [id], onDelete: Cascade)
+  proposalId  String?
+  proposal    Proposal?    @relation("ReportedProposal", fields: [proposalId], references: [id], onDelete: SetNull)
+  commentId   String?
+  comment     Comment?     @relation("ReportedComment", fields: [commentId], references: [id], onDelete: SetNull)
+  reason      ReportReason
+  description String?
+  status      ReportStatus @default(PENDING)
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime     @default(now())
+
+  @@index([status])
+  @@map("reports")
+}
+
+// ─── Content Moderation ──────────────────────────────────────
+
+model ContentModeration {
+  id            String           @id @default(cuid())
+  contentType   String           // "signal" | "proposal" | "comment"
+  contentId     String           // ID of the signal, proposal, or comment
+  status        ModerationStatus @default(APPROVED)
+  confidence    Float            @default(0)
+
+  // Flags as JSON array: [{ category, severity, reason, suggestedAction }]
+  flags         Json             @default("[]")
+
+  // Labels as string array
+  labels        String[]
+
+  // AI assessment fields
+  constitutionalCompatibility Float?
+  humanRightsAssessment       String?  @db.Text
+  vulnerablePopulationsImpact String?  @db.Text
+
+  // Pre-screen vs AI moderation
+  source        String           @default("PRE_SCREEN") // "PRE_SCREEN" | "AI" | "HUMAN" | "COMMUNITY"
+
+  // If flagged/blocked, message shown to author
+  authorMessage String?          @db.Text
+
+  // Review link
+  reviewId      String?          @unique
+  review        ReviewQueue?     @relation(fields: [reviewId], references: [id])
+
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([contentType, contentId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("content_moderations")
+}
+
+model ReviewQueue {
+  id            String            @id @default(cuid())
+  contentType   String            // "signal" | "proposal" | "comment"
+  contentId     String
+  status        ReviewQueueStatus @default(PENDING)
+  priority      Int               @default(0) // Higher = more urgent
+
+  // Assigned reviewer
+  reviewerId    String?
+  reviewerNotes String?           @db.Text
+
+  // Decision
+  decision      String?           // "APPROVE" | "REJECT" | "REVISE"
+  decisionAt    DateTime?
+
+  // Appeal
+  appealReason  String?           @db.Text
+  appealAt      DateTime?
+  appealReviewerId String?
+  appealDecision   String?        // "APPROVE" | "REJECT"
+  appealDecisionAt DateTime?
+
+  // Relations
+  moderation    ContentModeration?
+
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([status, priority])
+  @@index([contentType, contentId])
+  @@map("review_queue")
+}
+
+// ─── Email Logs ───────────────────────────────────────────────────
+
+model EmailLog {
+  id        String      @id @default(cuid())
+  userId    String?
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  to        String
+  subject   String
+  template  String
+  status    EmailStatus @default(QUEUED)
+  sentAt    DateTime?
+  error     String?
+  metadata  Json?
+  createdAt DateTime    @default(now())
+
+  @@index([userId])
+  @@index([status])
+  @@map("email_logs")
+}
+
+// ─── AI Generation Tracking ──────────────────────────────────────
+
+model AiGeneration {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  input          String   @db.Text
+  country        String   @db.VarChar(3)
+  resultTitle    String?
+  resultCategory String?
+  tokensUsed     Int?
+  durationMs     Int?
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("ai_generations")
+}

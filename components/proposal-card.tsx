@@ -1,0 +1,170 @@
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { useAuthGate } from "@/components/auth-gate"
+import { ThumbsUp, ThumbsDown, MessageCircle, Share2, Flame, Clock, Zap, Eye } from "lucide-react"
+
+interface ProposalCardProps {
+  proposal: {
+    id: string
+    title: string
+    description: string
+    category: string
+    upvotes: number
+    downvotes: number
+    author?: string
+    createdAt: string
+    status: string
+    views?: number
+    comments?: number
+    trending?: boolean
+    viral?: boolean
+    timeLeft?: string
+  }
+  variant?: "default" | "compact" | "featured"
+}
+
+export function ProposalCard({ proposal, variant = "default" }: ProposalCardProps) {
+  const [userVote, setUserVote] = useState<"up" | "down" | null>(null)
+  const { requireAuth, AuthDialog } = useAuthGate()
+  const netVotes = proposal.upvotes - proposal.downvotes
+  const totalVotes = proposal.upvotes + proposal.downvotes
+  const upvotePercentage = totalVotes > 0 ? (proposal.upvotes / totalVotes) * 100 : 0
+
+  const handleVote = (voteType: "up" | "down") => {
+    if (!requireAuth("vote")) return
+    setUserVote(voteType === userVote ? null : voteType)
+  }
+
+  if (variant === "compact") {
+    return (
+      <>
+        <AuthDialog />
+        <Link href={`/proposal/${proposal.id}`}>
+          <Card className="hover:shadow-md transition-all duration-200 border-l-4 border-l-primary cursor-pointer">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-heading font-semibold truncate hover:text-primary transition-colors">{proposal.title}</h3>
+                  <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+                    <Badge variant="outline" className="text-xs">{proposal.category}</Badge>
+                    <span>by {proposal.author || "Anonymous"}</span>
+                  </div>
+                </div>
+                <div className="text-center ml-4">
+                  <div className="text-lg font-bold text-brand-green">+{netVotes}</div>
+                  <div className="text-xs text-muted-foreground">{upvotePercentage.toFixed(0)}%</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+      </>
+    )
+  }
+
+  return (
+    <>
+    <AuthDialog />
+    <Card className={`group hover:shadow-lg transition-all duration-300 cursor-pointer ${proposal.trending ? "ring-2 ring-orange-200 dark:ring-orange-800" : ""} ${proposal.viral ? "ring-2 ring-purple-200 dark:ring-purple-800" : ""}`}>
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-2 mb-2">
+            <Badge variant="secondary" className="text-xs">{proposal.category}</Badge>
+            {proposal.trending && (
+              <Badge className="text-xs bg-orange-500 text-white">
+                <Flame className="h-3 w-3 mr-1" />Trending
+              </Badge>
+            )}
+            {proposal.viral && (
+              <Badge className="text-xs bg-purple-500 text-white">
+                <Zap className="h-3 w-3 mr-1" />Viral
+              </Badge>
+            )}
+          </div>
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Clock className="h-3 w-3" />
+            {proposal.timeLeft || new Date(proposal.createdAt).toLocaleDateString()}
+          </div>
+        </div>
+        <Link href={`/proposal/${proposal.id}`} className="group-hover:text-primary transition-colors">
+          <h3 className="font-heading text-lg font-semibold leading-tight line-clamp-2">{proposal.title}</h3>
+        </Link>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        <p className="text-muted-foreground text-sm line-clamp-3 leading-relaxed">{proposal.description}</p>
+
+        <div className="flex items-center gap-3 text-sm">
+          <div className="flex items-center gap-1.5">
+            <Avatar className="h-6 w-6">
+              <AvatarFallback className="text-xs bg-primary/10 text-primary">{(proposal.author || "A").charAt(0)}</AvatarFallback>
+            </Avatar>
+            <span className="text-muted-foreground">{proposal.author || "Anonymous"}</span>
+          </div>
+          {proposal.views && (
+            <div className="flex items-center gap-1 text-muted-foreground">
+              <Eye className="h-3 w-3" />
+              <span>{proposal.views.toLocaleString()}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Voting UI */}
+        <div className="flex items-center justify-between pt-3 border-t border-border/50">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center bg-muted/50 rounded-full p-0.5">
+              <Button
+                variant={userVote === "up" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => handleVote("up")}
+                className="h-7 px-2.5 rounded-full text-xs"
+              >
+                <ThumbsUp className="h-3 w-3 mr-1" />{proposal.upvotes}
+              </Button>
+              <Button
+                variant={userVote === "down" ? "destructive" : "ghost"}
+                size="sm"
+                onClick={() => handleVote("down")}
+                className="h-7 px-2.5 rounded-full text-xs"
+              >
+                <ThumbsDown className="h-3 w-3 mr-1" />{proposal.downvotes}
+              </Button>
+            </div>
+            <div className="text-center px-1.5">
+              <div className="text-sm font-bold text-primary">{netVotes >= 0 ? "+" : ""}{netVotes}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs">
+              <MessageCircle className="h-3 w-3 mr-1" />{proposal.comments || 0}
+            </Button>
+            <Button variant="ghost" size="sm" className="h-7 px-2">
+              <Share2 className="h-3 w-3" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Approval bar */}
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>Approval</span>
+            <span>{upvotePercentage.toFixed(0)}%</span>
+          </div>
+          <div className="w-full bg-muted rounded-full h-1.5">
+            <div
+              className="bg-gradient-to-r from-brand-green to-emerald-400 h-1.5 rounded-full transition-all duration-300"
+              style={{ width: `${upvotePercentage}%` }}
+            />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+    </>
+  )
+}
