@@ -4,13 +4,22 @@ import { preScreenContent, parseAIModerationResult, type ModerationResult } from
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages"
 
-function generateMockResponse(idea: string, country: string) {
-  const countryNames: Record<string, string> = {
-    ES: "Spain", US: "United States", FR: "France", DE: "Germany",
-    UK: "United Kingdom", CA: "Canada", AU: "Australia", JP: "Japan",
-    BR: "Brazil", IN: "India",
+interface JurisdictionInput {
+  scope: "local" | "regional" | "autonomica" | "nacional"
+  comunidadAutonoma?: string
+  provincia?: string
+  municipio?: string
+}
+
+function generateMockResponse(idea: string, jurisdiction?: JurisdictionInput) {
+  const scope = jurisdiction?.scope || "nacional"
+  const scopeLabels: Record<string, string> = {
+    local: "el municipio",
+    regional: "la provincia",
+    autonomica: "la Comunidad Autónoma",
+    nacional: "España",
   }
-  const countryName = countryNames[country] || country
+  const scopeContext = scopeLabels[scope]
 
   return {
     // Moderation fields
@@ -21,63 +30,63 @@ function generateMockResponse(idea: string, country: string) {
     humanRightsAssessment: "This proposal is compatible with fundamental human rights. No conflicts detected with UDHR, ICCPR, or ICESCR provisions.",
     vulnerablePopulationsImpact: "No negative impact on vulnerable populations detected. The proposal applies equally to all citizens.",
     // Proposal fields
-    title: `Constitutional Amendment on ${idea.slice(0, 50)}${idea.length > 50 ? "..." : ""}`,
-    legalText: `SECTION 1. DECLARATION OF RIGHT
-${idea.charAt(0).toUpperCase() + idea.slice(1)} shall be recognized and protected as a fundamental right of all citizens and residents of ${countryName}.
+    title: `Propuesta legislativa: ${idea.slice(0, 50)}${idea.length > 50 ? "..." : ""}`,
+    legalText: `SECCIÓN 1. DECLARACIÓN DE DERECHO
+${idea.charAt(0).toUpperCase() + idea.slice(1)} será reconocido y protegido como un derecho fundamental de todos los ciudadanos y residentes de ${scopeContext}.
 
-SECTION 2. SCOPE AND APPLICATION
-This right shall apply equally to all persons within the jurisdiction of ${countryName}, without discrimination on the basis of race, gender, age, socioeconomic status, geographic location, or any other characteristic.
+SECCIÓN 2. ÁMBITO DE APLICACIÓN
+Este derecho se aplicará igualmente a todas las personas dentro de la jurisdicción de ${scopeContext}, sin discriminación por razón de raza, género, edad, condición socioeconómica, ubicación geográfica u otra circunstancia.
 
-SECTION 3. STATE OBLIGATIONS
-The State shall take all necessary legislative, administrative, and budgetary measures to ensure the full realization of this right within a period not exceeding five years from the date of ratification.
+SECCIÓN 3. OBLIGACIONES DEL ESTADO
+El Estado adoptará todas las medidas legislativas, administrativas y presupuestarias necesarias para garantizar la plena realización de este derecho en un plazo no superior a cinco años desde la fecha de ratificación.
 
-SECTION 4. ENFORCEMENT MECHANISM
-Any person whose rights under this amendment are violated shall have the right to seek judicial remedy before the competent courts. The courts shall have the power to order appropriate relief, including injunctive relief and compensation.
+SECCIÓN 4. MECANISMO DE APLICACIÓN
+Toda persona cuyos derechos bajo esta enmienda sean vulnerados tendrá derecho a obtener tutela judicial efectiva ante los tribunales competentes, conforme al artículo 24 de la Constitución Española.
 
-SECTION 5. REGULATORY FRAMEWORK
-The legislature shall, within two years of ratification, enact comprehensive legislation to implement the provisions of this amendment, including the establishment of an independent oversight body.
+SECCIÓN 5. DESARROLLO REGLAMENTARIO
+El legislador competente de ${scopeContext} deberá, en el plazo de dos años desde la ratificación, aprobar la legislación de desarrollo necesaria, incluyendo la creación de un órgano independiente de supervisión.
 
-SECTION 6. ENTRY INTO FORCE
-This amendment shall enter into force one year after ratification in accordance with the constitutional procedures of ${countryName}.`,
-    category: "Civil Rights & Freedoms",
-    summary: `This amendment establishes "${idea}" as a constitutionally protected fundamental right in ${countryName}. It creates binding obligations on the State to ensure its implementation and provides citizens with judicial remedies in case of violations.`,
-    votingQuestion: `Should the constitution of ${countryName} be amended to guarantee that ${idea.toLowerCase()}?`,
+SECCIÓN 6. ENTRADA EN VIGOR
+La presente norma entrará en vigor un año después de su ratificación conforme a los procedimientos constitucionales de España.`,
+    category: "Derechos Civiles y Libertades",
+    summary: `Esta propuesta establece "${idea}" como un derecho protegido en ${scopeContext}. Crea obligaciones vinculantes para el Estado y proporciona a los ciudadanos recursos judiciales en caso de vulneración.`,
+    votingQuestion: `¿Debería ${scopeContext} aprobar legislación que garantice que ${idea.toLowerCase()}?`,
     similarLaws: [
       {
-        name: "Universal Declaration of Human Rights, Article 25",
-        country: "International",
-        description: "Establishes broad rights to adequate standard of living, which encompasses related protections.",
+        name: "Declaración Universal de Derechos Humanos, Artículo 25",
+        country: "Internacional",
+        description: "Establece derechos amplios a un nivel de vida adecuado que abarca protecciones relacionadas.",
       },
       {
-        name: "EU Charter of Fundamental Rights",
-        country: "EU",
-        description: "Provides a comprehensive framework for fundamental rights protections across member states.",
+        name: "Carta de los Derechos Fundamentales de la UE",
+        country: "UE",
+        description: "Marco integral de protección de derechos fundamentales en los Estados miembros.",
       },
       {
-        name: "Constitutional Reform Act 2005",
-        country: "UK",
-        description: "Modernized constitutional protections and established new enforcement mechanisms.",
+        name: "Constitución Española, Título I",
+        country: "España",
+        description: "Derechos y deberes fundamentales reconocidos en la Constitución de 1978.",
       },
     ],
     objectives: [
-      "Establish constitutional protection for this fundamental right",
-      "Create enforceable obligations on the State to guarantee access",
-      "Ensure equal access without discrimination",
-      "Provide judicial remedies for rights violations",
-      "Establish an independent oversight mechanism",
+      "Establecer protección legal para este derecho fundamental",
+      "Crear obligaciones exigibles para garantizar el acceso",
+      "Asegurar el acceso igualitario sin discriminación",
+      "Proporcionar tutela judicial efectiva ante vulneraciones",
+      "Establecer un mecanismo independiente de supervisión",
     ],
-    estimatedImpact: `This amendment would have significant societal impact in ${countryName}. It would create a legally enforceable right, requiring government action and budget allocation. Citizens would gain access to judicial remedies, and an independent body would monitor compliance. The economic impact would include initial implementation costs offset by long-term social benefits including reduced inequality and improved public welfare.`,
+    estimatedImpact: `Esta propuesta tendría un impacto significativo en ${scopeContext}. Crearía un derecho legalmente exigible, requiriendo acción gubernamental y asignación presupuestaria. Los ciudadanos obtendrían acceso a recursos judiciales y un órgano independiente supervisaría el cumplimiento.`,
     possibleAlternatives: [
-      "Enact ordinary legislation instead of a constitutional amendment, which would be faster but less permanent",
-      "Implement through executive orders and regulatory frameworks without constitutional change",
-      "Adopt a phased approach starting with a pilot program before full constitutional protection",
+      "Aprobar legislación ordinaria en vez de reforma constitucional, más rápido pero menos permanente",
+      "Implementar mediante Reales Decretos y marcos reglamentarios sin cambio constitucional",
+      "Adoptar un enfoque gradual comenzando con un programa piloto antes de la protección legal plena",
     ],
     supportGroups: [
-      "National Civil Liberties Association",
-      "Constitutional Reform Coalition",
-      "Citizens for Equal Rights",
-      "Public Interest Legal Foundation",
-      "Social Justice Alliance",
+      "Asociación Nacional de Libertades Civiles",
+      "Coalición para la Reforma Constitucional",
+      "Ciudadanos por la Igualdad de Derechos",
+      "Fundación de Interés Público Legal",
+      "Alianza por la Justicia Social",
     ],
   }
 }
@@ -85,7 +94,7 @@ This amendment shall enter into force one year after ratification in accordance 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { idea, country } = body
+    const { idea, jurisdiction } = body
 
     if (!idea || typeof idea !== "string") {
       return NextResponse.json(
@@ -94,7 +103,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const selectedCountry = country || "ES"
+    const selectedCountry = "ES"
+    const jurisdictionInput: JurisdictionInput = jurisdiction || { scope: "nacional" }
 
     // ─── Step 1: Pre-screen content with local keyword filter ────────
     const preScreen: ModerationResult = preScreenContent(idea)
@@ -121,7 +131,7 @@ export async function POST(request: NextRequest) {
     // If no API key, return mock response with pre-screen data
     if (!apiKey) {
       await new Promise((resolve) => setTimeout(resolve, 1500))
-      const mockResult = generateMockResponse(idea, selectedCountry)
+      const mockResult = generateMockResponse(idea, jurisdictionInput)
       // Merge pre-screen flags into mock result
       if (preScreen.status === "FLAGGED") {
         mockResult.status = "FLAGGED" as const
@@ -151,7 +161,7 @@ export async function POST(request: NextRequest) {
         messages: [
           {
             role: "user",
-            content: `Citizen's idea: "${idea}"\nCountry: ${selectedCountry}${preScreenWarning}\n\nGenerate the full constitutional amendment proposal as JSON.`,
+            content: `Idea del ciudadano: "${idea}"\nPaís: España\nÁmbito: ${jurisdictionInput.scope}${jurisdictionInput.comunidadAutonoma ? `\nComunidad Autónoma: ${jurisdictionInput.comunidadAutonoma}` : ""}${preScreenWarning}\n\nGenera la propuesta legislativa completa como JSON.`,
           },
         ],
       }),
@@ -160,7 +170,7 @@ export async function POST(request: NextRequest) {
     if (!response.ok) {
       const errorText = await response.text()
       console.error("Anthropic API error:", response.status, errorText)
-      const mockResult = generateMockResponse(idea, selectedCountry)
+      const mockResult = generateMockResponse(idea, jurisdictionInput)
       return NextResponse.json(mockResult)
     }
 
@@ -169,7 +179,7 @@ export async function POST(request: NextRequest) {
 
     if (!content) {
       console.error("No content in Anthropic response:", data)
-      const mockResult = generateMockResponse(idea, selectedCountry)
+      const mockResult = generateMockResponse(idea, jurisdictionInput)
       return NextResponse.json(mockResult)
     }
 
@@ -215,7 +225,7 @@ export async function POST(request: NextRequest) {
     } catch (parseError) {
       console.error("Failed to parse Claude response as JSON:", parseError)
       console.error("Raw content:", content)
-      const mockResult = generateMockResponse(idea, selectedCountry)
+      const mockResult = generateMockResponse(idea, jurisdictionInput)
       return NextResponse.json(mockResult)
     }
   } catch (error) {

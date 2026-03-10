@@ -2,6 +2,20 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react"
 
+// ─── Jurisdiction Scope ─────────────────────────────────────
+// The level at which a proposal applies within Spain's legal system
+
+export type JurisdictionScope = "local" | "regional" | "autonomica" | "nacional"
+
+export interface JurisdictionSelection {
+  scope: JurisdictionScope
+  comunidadAutonoma?: string // e.g. "cataluna", "pais_vasco"
+  provincia?: string         // e.g. "barcelona", "madrid"
+  municipio?: string         // e.g. "barcelona_city", "madrid_city"
+}
+
+// ─── Seasons ────────────────────────────────────────────────
+
 interface Season {
   number: number
   name: string
@@ -13,8 +27,8 @@ interface Season {
 }
 
 interface AppContextType {
-  selectedCountry: string
-  setSelectedCountry: (country: string) => void
+  jurisdiction: JurisdictionSelection
+  setJurisdiction: (j: JurisdictionSelection) => void
   currentSeason: Season
   seasons: Season[]
 }
@@ -25,14 +39,14 @@ const generateSeasons = (): Season[] => {
   const seasons: Season[] = []
   const currentYear = new Date().getFullYear()
 
-  for (let i = 0; i < 4; i++) {
-    const seasonStart = new Date(currentYear, i * 3, 1)
-    const seasonEnd = new Date(currentYear, i * 3 + 3, 0)
+  for (let i = 0; i < 3; i++) {
+    const seasonStart = new Date(currentYear, i * 4, 1)
+    const seasonEnd = new Date(currentYear, (i + 1) * 4, 0)
     const incorporationStart = new Date(seasonEnd.getTime() - 15 * 24 * 60 * 60 * 1000)
 
     seasons.push({
       number: i + 1,
-      name: `Season ${i + 1} ${currentYear}`,
+      name: `Temporada ${i + 1} ${currentYear}`,
       startDate: seasonStart,
       endDate: seasonEnd,
       incorporationPeriod: { start: incorporationStart, end: seasonEnd },
@@ -45,12 +59,14 @@ const generateSeasons = (): Season[] => {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [selectedCountry, setSelectedCountry] = useState("ES")
+  const [jurisdiction, setJurisdiction] = useState<JurisdictionSelection>({
+    scope: "nacional",
+  })
   const seasons = generateSeasons()
   const currentSeason = seasons.find((s) => s.status === "active") || seasons[0]
 
   return (
-    <AppContext.Provider value={{ selectedCountry, setSelectedCountry, currentSeason, seasons }}>
+    <AppContext.Provider value={{ jurisdiction, setJurisdiction, currentSeason, seasons }}>
       {children}
     </AppContext.Provider>
   )

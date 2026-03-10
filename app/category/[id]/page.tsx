@@ -10,16 +10,16 @@ import { useAdmin } from "@/components/admin-provider"
 
 const mockProposals = [
   {
-    id: "1", title: "Universal Basic Income Amendment",
-    description: "Establish a constitutional right to basic income for all citizens.",
-    category: "Economic Policy", upvotes: 1247, downvotes: 89, author: "Sarah Chen",
-    createdAt: "2026-02-15", status: "trending", views: 12847, comments: 156, trending: true, timeLeft: "23 days left",
+    id: "1", title: "Enmienda de Renta Básica Universal",
+    description: "Establecer un derecho constitucional a la renta básica para todos los ciudadanos.",
+    category: "Política Económica", upvotes: 1247, downvotes: 89, author: "Laura García",
+    createdAt: "2026-02-15", status: "trending", views: 12847, comments: 156, trending: true, timeLeft: "23 días",
   },
   {
-    id: "2", title: "Digital Privacy Protection Act",
-    description: "Strengthen constitutional protections for digital privacy and data rights.",
-    category: "Digital Rights & Privacy", upvotes: 892, downvotes: 34, author: "Alex Rodriguez",
-    createdAt: "2026-02-14", status: "trending", views: 8934, comments: 89, timeLeft: "24 days left",
+    id: "2", title: "Ley de Protección de la Privacidad Digital",
+    description: "Reforzar las protecciones constitucionales de privacidad digital y derechos de datos.",
+    category: "Derechos Digitales", upvotes: 892, downvotes: 34, author: "Alejandro Rodríguez",
+    createdAt: "2026-02-14", status: "trending", views: 8934, comments: 89, timeLeft: "24 días",
   },
 ]
 
@@ -32,8 +32,8 @@ export default function CategoryPage({ params }: { params: { id: string } }) {
   if (!category) {
     return (
       <div className="min-h-screen py-20 text-center">
-        <h1 className="font-heading text-2xl font-bold mb-2">Category not found</h1>
-        <Link href="/categories" className="text-primary hover:underline cursor-pointer">Back to categories</Link>
+        <h1 className="font-heading text-2xl font-bold mb-2">Categoría no encontrada</h1>
+        <Link href="/categories" className="text-primary hover:underline cursor-pointer">Volver a categorías</Link>
       </div>
     )
   }
@@ -43,7 +43,7 @@ export default function CategoryPage({ params }: { params: { id: string } }) {
       <div className="container mx-auto px-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
           <Link href="/categories" className="hover:text-primary flex items-center gap-1 cursor-pointer">
-            <ArrowLeft className="h-3.5 w-3.5" /> Categories
+            <ArrowLeft className="h-3.5 w-3.5" /> Categorías
           </Link>
           <ChevronRight className="h-3.5 w-3.5" />
           <span>{category.name}</span>
@@ -56,11 +56,11 @@ export default function CategoryPage({ params }: { params: { id: string } }) {
               <h1 className="font-heading text-3xl md:text-4xl font-bold">{category.name}</h1>
             </div>
             <p className="text-muted-foreground">{category.description}</p>
-            <Badge variant="outline" className="mt-2 text-xs">{category.proposals} proposals</Badge>
+            <Badge variant="outline" className="mt-2 text-xs">{category.proposals} propuestas</Badge>
           </div>
           <Link href="/proposals/new">
             <Button className="bg-foreground text-background hover:bg-foreground/90 shrink-0 cursor-pointer">
-              <Plus className="h-4 w-4 mr-2" /> New Proposal
+              <Plus className="h-4 w-4 mr-2" /> Nueva propuesta
             </Button>
           </Link>
         </div>
@@ -73,10 +73,10 @@ export default function CategoryPage({ params }: { params: { id: string } }) {
 
         {proposals.length === 0 && (
           <div className="text-center py-16">
-            <p className="text-muted-foreground mb-4">No proposals in this category yet.</p>
+            <p className="text-muted-foreground mb-4">Aún no hay propuestas en esta categoría.</p>
             <Link href="/proposals/new">
               <Button className="bg-foreground text-background hover:bg-foreground/90 cursor-pointer">
-                Be the first to propose
+                Sé el primero en proponer
               </Button>
             </Link>
           </div>

@@ -48,18 +48,19 @@ export function Footer() {
               <li><Link href="/about" className="hover:text-foreground transition-colors">{t("nav.about")}</Link></li>
               <li><Link href="/how-it-works" className="hover:text-foreground transition-colors">{t("nav.howItWorks")}</Link></li>
               <li><Link href="/faq" className="hover:text-foreground transition-colors">{t("nav.faq")}</Link></li>
-              <li><Link href="/roadmap" className="hover:text-foreground transition-colors">Roadmap</Link></li>
-              <li><Link href="/manifesto" className="hover:text-foreground transition-colors">Manifesto</Link></li>
-              <li><Link href="/community-guidelines" className="hover:text-foreground transition-colors">Community Guidelines</Link></li>
+              <li><Link href="/get-started" className="hover:text-foreground transition-colors">Empezar</Link></li>
+              <li><Link href="/roadmap" className="hover:text-foreground transition-colors">Hoja de ruta</Link></li>
+              <li><Link href="/manifesto" className="hover:text-foreground transition-colors">Manifiesto</Link></li>
+              <li><Link href="/community-guidelines" className="hover:text-foreground transition-colors">Normas de la comunidad</Link></li>
             </ul>
           </div>
 
           <div>
             <h3 className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground mb-4">Legal</h3>
             <ul className="space-y-2 text-xs text-muted-foreground">
-              <li><Link href="/legal" className="hover:text-foreground transition-colors">Privacy Policy</Link></li>
-              <li><Link href="/legal" className="hover:text-foreground transition-colors">Terms of Service</Link></li>
-              <li><Link href="/legal" className="hover:text-foreground transition-colors">Cookie Policy</Link></li>
+              <li><Link href="/legal" className="hover:text-foreground transition-colors">Política de privacidad</Link></li>
+              <li><Link href="/legal" className="hover:text-foreground transition-colors">Términos del servicio</Link></li>
+              <li><Link href="/legal" className="hover:text-foreground transition-colors">Política de cookies</Link></li>
             </ul>
           </div>
         </div>
@@ -69,11 +70,11 @@ export function Footer() {
             &copy; {new Date().getFullYear()} {t("footer.copyright")}
           </p>
           <div className="flex items-center gap-4 text-[10px] font-mono text-muted-foreground uppercase tracking-wider">
-            <span>GitHub for Laws</span>
+            <span>GitHub para las Leyes</span>
             <span className="text-border">/</span>
-            <span>Wikipedia for Democracy</span>
+            <span>Wikipedia para la Democracia</span>
             <span className="text-border">/</span>
-            <span>Open Source</span>
+            <span>Código Abierto</span>
           </div>
         </div>
       </div>

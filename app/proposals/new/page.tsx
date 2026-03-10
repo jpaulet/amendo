@@ -11,23 +11,19 @@ import { Label } from "@/components/ui/label"
 import { useI18n } from "@/lib/i18n/provider"
 import { useAuth } from "@/components/auth-provider"
 import { useAuthGate } from "@/components/auth-gate"
+import { useApp, type JurisdictionScope } from "@/components/app-provider"
 import { categories } from "@/lib/categories"
+import { COMUNIDADES_AUTONOMAS } from "@/lib/laws/es/comunidades"
 import {
-  ArrowLeft, Sparkles, FileText, Globe, ChevronRight,
+  ArrowLeft, Sparkles, FileText, Scale, MapPin, Building2, ChevronRight,
   Loader2, CheckCircle2, AlertCircle,
 } from "lucide-react"
 
-const countries = [
-  { code: "ES", name: "Spain", flag: "\ud83c\uddea\ud83c\uddf8" },
-  { code: "FR", name: "France", flag: "\ud83c\uddeb\ud83c\uddf7" },
-  { code: "DE", name: "Germany", flag: "\ud83c\udde9\ud83c\uddea" },
-  { code: "IT", name: "Italy", flag: "\ud83c\uddee\ud83c\uddf9" },
-  { code: "PT", name: "Portugal", flag: "\ud83c\uddf5\ud83c\uddf9" },
-  { code: "US", name: "United States", flag: "\ud83c\uddfa\ud83c\uddf8" },
-  { code: "UK", name: "United Kingdom", flag: "\ud83c\uddec\ud83c\udde7" },
-  { code: "MX", name: "Mexico", flag: "\ud83c\uddf2\ud83c\uddfd" },
-  { code: "AR", name: "Argentina", flag: "\ud83c\udde6\ud83c\uddf7" },
-  { code: "CO", name: "Colombia", flag: "\ud83c\udde8\ud83c\uddf4" },
+const SCOPE_OPTIONS: { value: JurisdictionScope; label: string; icon: typeof MapPin }[] = [
+  { value: "local", label: "Local (Municipio)", icon: MapPin },
+  { value: "regional", label: "Regional (Provincia)", icon: MapPin },
+  { value: "autonomica", label: "Comunidad Autónoma", icon: Building2 },
+  { value: "nacional", label: "Nacional (España)", icon: Scale },
 ]
 
 type Step = "write" | "generate" | "review"
@@ -37,11 +33,11 @@ export default function NewProposalPage() {
   const { user } = useAuth()
   const { requireAuth, AuthDialog } = useAuthGate()
   const router = useRouter()
+  const { jurisdiction, setJurisdiction } = useApp()
   const [step, setStep] = useState<Step>("write")
   const [title, setTitle] = useState("")
   const [idea, setIdea] = useState("")
   const [selectedCategory, setSelectedCategory] = useState("")
-  const [selectedCountry, setSelectedCountry] = useState("ES")
   const [generating, setGenerating] = useState(false)
   const [legalText, setLegalText] = useState("")
   const [submitting, setSubmitting] = useState(false)
@@ -55,9 +51,13 @@ export default function NewProposalPage() {
     // Mock AI generation
     await new Promise((resolve) => setTimeout(resolve, 2500))
 
-    const country = countries.find((c) => c.code === selectedCountry)
+    const scopeLabel = SCOPE_OPTIONS.find((s) => s.value === jurisdiction.scope)?.label || "España"
+    const caName = jurisdiction.comunidadAutonoma
+      ? COMUNIDADES_AUTONOMAS.find((ca) => ca.id === jurisdiction.comunidadAutonoma)?.name
+      : undefined
+    const scopeContext = caName ? `${caName} (${scopeLabel})` : scopeLabel
     setLegalText(
-      `ARTICLE 1. ${title}\n\nSECTION 1. ${idea}\n\nSECTION 2. The legislative body of ${country?.name || "the State"} shall, within a period not exceeding two years from the ratification of this amendment, enact the necessary legislation to implement and enforce the provisions set forth in Section 1.\n\nSECTION 3. This amendment shall take effect immediately upon ratification by the required majority as established by the constitutional framework of ${country?.name || "the State"}.\n\nSECTION 4. No provision of this amendment shall be construed to diminish or limit existing rights and protections afforded to citizens under the current constitutional order.`
+      `ARTÍCULO 1. ${title}\n\nSECCIÓN 1. ${idea}\n\nSECCIÓN 2. El órgano legislativo competente de ${scopeContext} deberá, en un plazo no superior a dos años desde la ratificación de esta enmienda, promulgar la legislación necesaria para implementar y hacer cumplir las disposiciones establecidas en la Sección 1.\n\nSECCIÓN 3. Esta enmienda entrará en vigor inmediatamente tras su ratificación por la mayoría requerida según el marco constitucional español.\n\nSECCIÓN 4. Ninguna disposición de esta enmienda podrá interpretarse de manera que disminuya o limite los derechos y protecciones existentes otorgados a los ciudadanos bajo el ordenamiento constitucional vigente.`
     )
     setGenerating(false)
     setStep("review")
@@ -73,7 +73,8 @@ export default function NewProposalPage() {
           title,
           description: idea,
           category: selectedCategory || "governance",
-          country: selectedCountry,
+          country: "ES",
+          jurisdiction,
           legalText,
         }),
       })
@@ -98,15 +99,15 @@ export default function NewProposalPage() {
             <ArrowLeft className="h-3.5 w-3.5" /> {t("common.proposals")}
           </Link>
           <ChevronRight className="h-3.5 w-3.5" />
-          <span>New Proposal</span>
+          <span>Nueva propuesta</span>
         </div>
 
         {/* Progress steps */}
         <div className="flex items-center gap-3 mb-10">
           {[
-            { id: "write", label: "Write", num: 1 },
-            { id: "generate", label: "Generate", num: 2 },
-            { id: "review", label: "Review & Submit", num: 3 },
+            { id: "write", label: "Escribir", num: 1 },
+            { id: "generate", label: "Generar", num: 2 },
+            { id: "review", label: "Revisar y enviar", num: 3 },
           ].map((s, i) => (
             <div key={s.id} className="flex items-center gap-3 flex-1">
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors ${
@@ -132,15 +133,15 @@ export default function NewProposalPage() {
             <CardHeader>
               <CardTitle className="font-heading text-2xl flex items-center gap-2">
                 <FileText className="h-6 w-6 text-primary" />
-                Write Your Proposal
+                Escribe tu propuesta
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="title">Proposal Title</Label>
+                <Label htmlFor="title">Título de la propuesta</Label>
                 <Input
                   id="title"
-                  placeholder="e.g. Universal Basic Income Amendment"
+                  placeholder="Ej: Enmienda de Renta Básica Universal"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={120}
@@ -149,10 +150,10 @@ export default function NewProposalPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="idea">Your Idea (plain language)</Label>
+                <Label htmlFor="idea">Tu idea (lenguaje sencillo)</Label>
                 <textarea
                   id="idea"
-                  placeholder="Describe your proposal in plain language. Our AI will transform it into proper legal text..."
+                  placeholder="Describe tu propuesta en lenguaje sencillo. Nuestra IA la transformará en texto legal apropiado..."
                   value={idea}
                   onChange={(e) => setIdea(e.target.value)}
                   className="w-full p-3 bg-background border border-input rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring min-h-[140px]"
@@ -162,7 +163,7 @@ export default function NewProposalPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>Category</Label>
+                <Label>Categoría</Label>
                 <div className="flex flex-wrap gap-2">
                   {categories.map((cat) => (
                     <Badge
@@ -178,20 +179,45 @@ export default function NewProposalPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>Country</Label>
-                <div className="flex items-center gap-2">
-                  <Globe className="h-4 w-4 text-muted-foreground" />
-                  <select
-                    value={selectedCountry}
-                    onChange={(e) => setSelectedCountry(e.target.value)}
-                    className="flex-1 p-2.5 bg-background border border-input rounded-lg text-sm"
-                  >
-                    {countries.map((c) => (
-                      <option key={c.code} value={c.code}>{c.flag} {c.name}</option>
-                    ))}
-                  </select>
+                <Label>Ámbito territorial</Label>
+                <div className="flex gap-2 flex-wrap">
+                  {SCOPE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      onClick={() => setJurisdiction({ ...jurisdiction, scope: opt.value })}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                        jurisdiction.scope === opt.value
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted hover:bg-muted/80"
+                      }`}
+                    >
+                      <opt.icon className="h-3.5 w-3.5" />
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
+
+              {(jurisdiction.scope === "autonomica" || jurisdiction.scope === "regional" || jurisdiction.scope === "local") && (
+                <div className="space-y-2">
+                  <Label>Comunidad Autónoma</Label>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {COMUNIDADES_AUTONOMAS.map((ca) => (
+                      <button
+                        key={ca.id}
+                        onClick={() => setJurisdiction({ ...jurisdiction, comunidadAutonoma: ca.id })}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                          jurisdiction.comunidadAutonoma === ca.id
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted hover:bg-muted/80"
+                        }`}
+                      >
+                        {ca.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="flex justify-end pt-2">
                 <Button
@@ -214,7 +240,7 @@ export default function NewProposalPage() {
               <Loader2 className="h-12 w-12 text-primary animate-spin mx-auto mb-4" />
               <h3 className="font-heading text-xl font-semibold mb-2">{t("ai.generating")}</h3>
               <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                Transforming your idea into constitutional legal text adapted to {countries.find((c) => c.code === selectedCountry)?.name}&apos;s legal framework...
+                Transformando tu idea en texto legal adaptado al marco jurídico español...
               </p>
             </CardContent>
           </Card>
@@ -227,7 +253,7 @@ export default function NewProposalPage() {
               <CardHeader>
                 <CardTitle className="font-heading text-2xl flex items-center gap-2">
                   <CheckCircle2 className="h-6 w-6 text-brand-green" />
-                  Review Your Proposal
+                  Revisa tu propuesta
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -238,12 +264,16 @@ export default function NewProposalPage() {
                     {selectedCategory && (
                       <Badge variant="secondary">{categories.find((c) => c.id === selectedCategory)?.emoji} {categories.find((c) => c.id === selectedCategory)?.name}</Badge>
                     )}
-                    <Badge variant="outline">{countries.find((c) => c.code === selectedCountry)?.flag} {countries.find((c) => c.code === selectedCountry)?.name}</Badge>
+                    <Badge variant="outline">
+                      <Scale className="h-3 w-3 mr-1" />
+                      {SCOPE_OPTIONS.find((s) => s.value === jurisdiction.scope)?.label}
+                      {jurisdiction.comunidadAutonoma && ` - ${COMUNIDADES_AUTONOMAS.find((ca) => ca.id === jurisdiction.comunidadAutonoma)?.name}`}
+                    </Badge>
                   </div>
                 </div>
 
                 <div>
-                  <Label className="mb-3 block">Generated Legal Text</Label>
+                  <Label className="mb-3 block">Texto legal generado</Label>
                   <div className="bg-muted/50 p-6 rounded-lg font-mono text-sm whitespace-pre-line border-l-4 border-primary leading-relaxed">
                     {legalText}
                   </div>
@@ -252,13 +282,13 @@ export default function NewProposalPage() {
                 <div className="flex items-start gap-2 p-3 bg-orange-50 dark:bg-orange-950/20 rounded-lg border border-orange-200 dark:border-orange-800/30">
                   <AlertCircle className="h-4 w-4 text-orange-500 mt-0.5 shrink-0" />
                   <p className="text-xs text-orange-700 dark:text-orange-300">
-                    This is AI-generated legal text for discussion purposes. It will be reviewed and improved by the community before any formal adoption.
+                    Este texto legal ha sido generado por IA para fines de debate. Será revisado y mejorado por la comunidad antes de cualquier adopción formal.
                   </p>
                 </div>
 
                 <div className="flex gap-3 justify-end pt-2">
                   <Button variant="outline" onClick={() => setStep("write")}>
-                    Edit Proposal
+                    Editar propuesta
                   </Button>
                   <Button
                     onClick={handleSubmit}
@@ -266,7 +296,7 @@ export default function NewProposalPage() {
                     className="bg-foreground text-background hover:bg-foreground/90"
                   >
                     {submitting ? (
-                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Submitting...</>
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enviando...</>
                     ) : (
                       <>{t("ai.submitVote")}</>
                     )}

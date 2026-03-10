@@ -9,9 +9,9 @@ export default function CategoriesPage() {
     <div className="min-h-screen py-8">
       <div className="container mx-auto px-4 max-w-5xl">
         <div className="mb-10">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-2">Browse by Topic</p>
-          <h1 className="font-heading text-3xl md:text-4xl font-bold mb-2">Categories</h1>
-          <p className="text-muted-foreground">Explore proposals across 10 key areas of governance and civic life.</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-2">Explorar por tema</p>
+          <h1 className="font-heading text-3xl md:text-4xl font-bold mb-2">Categorías</h1>
+          <p className="text-muted-foreground">Explora propuestas en 10 áreas clave de gobernanza y vida cívica.</p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
@@ -26,8 +26,8 @@ export default function CategoriesPage() {
                     </h3>
                     <p className="text-sm text-muted-foreground mb-3">{cat.description}</p>
                     <div className="flex items-center justify-between">
-                      <Badge variant="outline" className="text-xs">{cat.proposals} proposals</Badge>
-                      {cat.trending && <Badge className="bg-orange-500 text-white text-xs">Trending</Badge>}
+                      <Badge variant="outline" className="text-xs">{cat.proposals} propuestas</Badge>
+                      {cat.trending && <Badge className="bg-orange-500 text-white text-xs">Tendencia</Badge>}
                     </div>
                   </div>
                   <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors mt-1" />

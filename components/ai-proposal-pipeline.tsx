@@ -55,13 +55,13 @@ interface PipelineProps {
 }
 
 const PIPELINE_STEPS = [
-  { label: "Pre-screening content...", icon: ShieldCheck, detail: "Checking against human rights framework" },
-  { label: "Analyzing your idea...", icon: Brain, detail: "Understanding intent, rights, and implications" },
-  { label: "Searching for similar laws...", icon: Search, detail: "Scanning global legal databases" },
-  { label: "Reviewing legal framework...", icon: Scale, detail: "Mapping constitutional procedures" },
-  { label: "Generating legal text...", icon: FileText, detail: "Drafting formal SECTIONS" },
-  { label: "Assessing human rights impact...", icon: Heart, detail: "Evaluating vulnerable populations & UDHR compatibility" },
-  { label: "Compiling final proposal...", icon: CheckCircle, detail: "Assembling complete amendment package with labels" },
+  { label: "Pre-evaluando contenido...", icon: ShieldCheck, detail: "Verificando contra el marco de derechos humanos" },
+  { label: "Analizando tu idea...", icon: Brain, detail: "Entendiendo intención, derechos e implicaciones" },
+  { label: "Buscando leyes similares...", icon: Search, detail: "Escaneando bases de datos legales" },
+  { label: "Revisando el marco legal...", icon: Scale, detail: "Mapeando procedimientos constitucionales" },
+  { label: "Generando texto legal...", icon: FileText, detail: "Redactando SECCIONES formales" },
+  { label: "Evaluando impacto en derechos humanos...", icon: Heart, detail: "Evaluando poblaciones vulnerables y compatibilidad con la DUDH" },
+  { label: "Compilando propuesta final...", icon: CheckCircle, detail: "Ensamblando paquete legislativo completo con etiquetas" },
 ]
 
 function TypingText({ text, speed = 30 }: { text: string; speed?: number }) {
@@ -146,7 +146,7 @@ function StepRow({
           <div className="font-mono text-[11px] text-green-600/60 mt-0.5">{step.detail}</div>
         )}
         {status === "done" && (
-          <div className="font-mono text-[11px] text-green-700/40 mt-0.5">completed</div>
+          <div className="font-mono text-[11px] text-green-700/40 mt-0.5">completado</div>
         )}
       </div>
 
@@ -187,14 +187,14 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
               <div className="w-3 h-3 rounded-full bg-green-500/70" />
             </div>
             <span className="font-mono text-[11px] text-green-600/60 ml-2">
-              democracy-ai-pipeline v2.0 -- generating proposal
+              democracy-ai-pipeline v2.0 -- generando propuesta
             </span>
           </div>
 
           {/* Terminal body */}
           <div className="bg-gray-950/95 p-4 space-y-1.5">
             <div className="font-mono text-[11px] text-green-700/50 mb-3">
-              $ ai-pipeline --generate --mode=constitutional-amendment
+              $ ai-pipeline --generar --modo=enmienda-constitucional
             </div>
             {PIPELINE_STEPS.map((step, i) => {
               let status: "pending" | "active" | "done" = "pending"
@@ -205,7 +205,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
             {currentStep >= PIPELINE_STEPS.length && (
               <div className="font-mono text-sm text-green-400 mt-3 px-4 flex items-center gap-2">
                 <CheckCircle className="h-4 w-4" />
-                Pipeline complete. Rendering results...
+                Pipeline completo. Mostrando resultados...
               </div>
             )}
           </div>
@@ -221,7 +221,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <Badge className="mb-2 bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-800/30">
-                    AI Generated
+                    Generado por IA
                   </Badge>
                   <CardTitle className="font-heading text-xl md:text-2xl leading-tight">
                     {result.title}
@@ -251,7 +251,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
                   )}
                   <div className="flex-1">
                     <h4 className="font-heading font-semibold text-sm mb-1">
-                      {result.status === "BLOCKED" ? "Content Blocked" : "Content Flagged for Review"}
+                      {result.status === "BLOCKED" ? "Contenido bloqueado" : "Contenido marcado para revisión"}
                     </h4>
                     {result.authorMessage && (
                       <p className="text-sm text-muted-foreground mb-3">{result.authorMessage}</p>
@@ -307,7 +307,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
                   <CardContent className="p-5">
                     <div className="flex items-center gap-3 mb-3">
                       <ShieldCheck className="h-5 w-5 text-primary" />
-                      <h4 className="font-heading font-semibold text-sm">Constitutional Compatibility</h4>
+                      <h4 className="font-heading font-semibold text-sm">Compatibilidad constitucional</h4>
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="flex-1 h-2.5 bg-muted rounded-full overflow-hidden">
@@ -332,7 +332,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
                   <CardContent className="p-5">
                     <div className="flex items-center gap-3 mb-3">
                       <Heart className="h-5 w-5 text-primary" />
-                      <h4 className="font-heading font-semibold text-sm">Human Rights Assessment</h4>
+                      <h4 className="font-heading font-semibold text-sm">Evaluación de derechos humanos</h4>
                     </div>
                     <p className="text-sm text-muted-foreground leading-relaxed">{result.humanRightsAssessment}</p>
                   </CardContent>
@@ -347,7 +347,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
               <CardContent className="p-5">
                 <div className="flex items-center gap-3 mb-3">
                   <Users className="h-5 w-5 text-accent" />
-                  <h4 className="font-heading font-semibold text-sm">Impact on Vulnerable Populations</h4>
+                  <h4 className="font-heading font-semibold text-sm">Impacto en poblaciones vulnerables</h4>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">{result.vulnerablePopulationsImpact}</p>
               </CardContent>
@@ -359,11 +359,11 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
             <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-800/30">
               <ShieldCheck className="h-4 w-4 text-green-600 dark:text-green-400" />
               <span className="text-sm font-medium text-green-700 dark:text-green-300">
-                Content approved — no human rights violations detected
+                Contenido aprobado — no se detectaron vulneraciones de derechos humanos
               </span>
               {result.requiresHumanReview && (
                 <Badge variant="outline" className="ml-auto text-[10px] border-amber-300 text-amber-600">
-                  Pending Human Review
+                  Revisión humana pendiente
                 </Badge>
               )}
             </div>
@@ -374,7 +374,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
             <CardHeader className="pb-2">
               <CardTitle className="font-heading text-lg flex items-center gap-2">
                 <FileText className="h-5 w-5 text-primary" />
-                Official Legal Text
+                Texto legal oficial
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -391,7 +391,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
               <CardHeader className="pb-2">
                 <CardTitle className="font-heading text-lg flex items-center gap-2">
                   <Target className="h-5 w-5 text-accent" />
-                  Objectives
+                  Objetivos
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -411,7 +411,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
               <CardHeader className="pb-2">
                 <CardTitle className="font-heading text-lg flex items-center gap-2">
                   <TrendingUp className="h-5 w-5 text-brand-green" />
-                  Estimated Impact
+                  Impacto estimado
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -426,7 +426,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
               <CardHeader className="pb-2">
                 <CardTitle className="font-heading text-lg flex items-center gap-2">
                   <Search className="h-5 w-5 text-primary" />
-                  Similar Laws & Precedents
+                  Leyes y precedentes similares
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -459,7 +459,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
                 <CardHeader className="pb-2">
                   <CardTitle className="font-heading text-lg flex items-center gap-2">
                     <Lightbulb className="h-5 w-5 text-orange-500" />
-                    Possible Alternatives
+                    Alternativas posibles
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -481,7 +481,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
                 <CardHeader className="pb-2">
                   <CardTitle className="font-heading text-lg flex items-center gap-2">
                     <Users className="h-5 w-5 text-accent" />
-                    Potential Support Groups
+                    Grupos de apoyo potenciales
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -503,7 +503,7 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
               <div className="flex items-start gap-3">
                 <Vote className="h-5 w-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="font-heading font-semibold text-sm mb-1">Voting Question</h4>
+                  <h4 className="font-heading font-semibold text-sm mb-1">Pregunta de votación</h4>
                   <p className="text-sm italic text-muted-foreground">&ldquo;{result.votingQuestion}&rdquo;</p>
                 </div>
               </div>
@@ -516,10 +516,10 @@ export function AIProposalPipeline({ isProcessing, currentStep, result, onSubmit
               className="bg-foreground text-background hover:bg-foreground/90 cursor-pointer"
               onClick={onSubmitForVote}
             >
-              <Vote className="h-4 w-4 mr-2" /> Submit for Community Vote
+              <Vote className="h-4 w-4 mr-2" /> Enviar a votación comunitaria
             </Button>
             <Button variant="outline" onClick={onRegenerate} className="cursor-pointer">
-              Edit & Regenerate
+              Editar y regenerar
             </Button>
           </div>
         </div>

@@ -53,7 +53,7 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
                   <h3 className="font-heading font-semibold truncate hover:text-primary transition-colors">{proposal.title}</h3>
                   <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                     <Badge variant="outline" className="text-xs">{proposal.category}</Badge>
-                    <span>by {proposal.author || "Anonymous"}</span>
+                    <span>por {proposal.author || "Anónimo"}</span>
                   </div>
                 </div>
                 <div className="text-center ml-4">
@@ -74,11 +74,11 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
     <Card className={`group hover:shadow-lg transition-all duration-300 cursor-pointer ${proposal.trending ? "ring-2 ring-orange-200 dark:ring-orange-800" : ""} ${proposal.viral ? "ring-2 ring-purple-200 dark:ring-purple-800" : ""}`}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex items-center gap-2 mb-2 flex-wrap">
             <Badge variant="secondary" className="text-xs">{proposal.category}</Badge>
             {proposal.trending && (
               <Badge className="text-xs bg-orange-500 text-white">
-                <Flame className="h-3 w-3 mr-1" />Trending
+                <Flame className="h-3 w-3 mr-1" />Tendencia
               </Badge>
             )}
             {proposal.viral && (
@@ -86,10 +86,6 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
                 <Zap className="h-3 w-3 mr-1" />Viral
               </Badge>
             )}
-          </div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Clock className="h-3 w-3" />
-            {proposal.timeLeft || new Date(proposal.createdAt).toLocaleDateString()}
           </div>
         </div>
         <Link href={`/proposal/${proposal.id}`} className="group-hover:text-primary transition-colors">
@@ -100,38 +96,48 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
       <CardContent className="space-y-4">
         <p className="text-muted-foreground text-sm line-clamp-3 leading-relaxed">{proposal.description}</p>
 
-        <div className="flex items-center gap-3 text-sm">
+        <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-1.5">
             <Avatar className="h-6 w-6">
               <AvatarFallback className="text-xs bg-primary/10 text-primary">{(proposal.author || "A").charAt(0)}</AvatarFallback>
             </Avatar>
-            <span className="text-muted-foreground">{proposal.author || "Anonymous"}</span>
+            <span className="text-muted-foreground">{proposal.author || "Anónimo"}</span>
           </div>
-          {proposal.views && (
-            <div className="flex items-center gap-1 text-muted-foreground">
-              <Eye className="h-3 w-3" />
-              <span>{proposal.views.toLocaleString()}</span>
-            </div>
-          )}
+          <div className="flex items-center gap-3">
+            {proposal.views != null && (
+              <div className="flex items-center gap-1 text-muted-foreground">
+                <Eye className="h-3 w-3" />
+                <span className="text-xs">{proposal.views.toLocaleString()}</span>
+              </div>
+            )}
+          </div>
         </div>
+
+        {/* Time remaining badge */}
+        {proposal.timeLeft && (
+          <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/30 rounded-lg px-3 py-1.5">
+            <Clock className="h-3.5 w-3.5" />
+            <span>{proposal.timeLeft} restantes</span>
+          </div>
+        )}
 
         {/* Voting UI */}
         <div className="flex items-center justify-between pt-3 border-t border-border/50">
           <div className="flex items-center gap-2">
             <div className="flex items-center bg-muted/50 rounded-full p-0.5">
               <Button
-                variant={userVote === "up" ? "default" : "ghost"}
+                variant="ghost"
                 size="sm"
                 onClick={() => handleVote("up")}
-                className="h-7 px-2.5 rounded-full text-xs"
+                className={`h-7 px-2.5 rounded-full text-xs text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 ${userVote === "up" ? "bg-green-600 !text-white hover:bg-green-700 dark:hover:bg-green-700" : ""}`}
               >
                 <ThumbsUp className="h-3 w-3 mr-1" />{proposal.upvotes}
               </Button>
               <Button
-                variant={userVote === "down" ? "destructive" : "ghost"}
+                variant="ghost"
                 size="sm"
                 onClick={() => handleVote("down")}
-                className="h-7 px-2.5 rounded-full text-xs"
+                className={`h-7 px-2.5 rounded-full text-xs text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 ${userVote === "down" ? "bg-red-600 !text-white hover:bg-red-700 dark:hover:bg-red-700" : ""}`}
               >
                 <ThumbsDown className="h-3 w-3 mr-1" />{proposal.downvotes}
               </Button>
@@ -153,7 +159,7 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
         {/* Approval bar */}
         <div className="space-y-1">
           <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Approval</span>
+            <span>Aprobación</span>
             <span>{upvotePercentage.toFixed(0)}%</span>
           </div>
           <div className="w-full bg-muted rounded-full h-1.5">

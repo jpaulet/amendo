@@ -1,12 +1,13 @@
-export type Locale = "en" | "es" | "ca"
+export type Locale = "es" | "ca" | "gl" | "eu"
 
-export const defaultLocale: Locale = "en"
-export const locales: Locale[] = ["en", "es", "ca"]
+export const defaultLocale: Locale = "es"
+export const locales: Locale[] = ["es", "ca", "gl", "eu"]
 
 export const localeNames: Record<Locale, string> = {
-  en: "English",
-  es: "Español",
+  es: "Castellano",
   ca: "Català",
+  gl: "Galego",
+  eu: "Euskara",
 }
 
 type TranslationKeys = {
@@ -16,12 +17,11 @@ type TranslationKeys = {
   "nav.categories": string
   "nav.constitution": string
   "nav.dashboard": string
-  "nav.pricing": string
   "nav.about": string
   "nav.howItWorks": string
   "nav.faq": string
   "nav.signIn": string
-  "nav.startFree": string
+  "nav.participate": string
   "nav.platform": string
   "nav.learn": string
 
@@ -52,70 +52,38 @@ type TranslationKeys = {
   "ai.generating": string
   "ai.submitVote": string
 
+  // Jurisdiction
+  "jurisdiction.local": string
+  "jurisdiction.regional": string
+  "jurisdiction.autonomica": string
+  "jurisdiction.nacional": string
+  "jurisdiction.label": string
+
   // Footer
   "footer.tagline": string
   "footer.copyright": string
 }
 
 const translations: Record<Locale, TranslationKeys> = {
-  en: {
-    "nav.home": "Home",
-    "nav.proposals": "Proposals",
-    "nav.categories": "Categories",
-    "nav.constitution": "Constitution",
-    "nav.dashboard": "Dashboard",
-    "nav.pricing": "Pricing",
-    "nav.about": "About",
-    "nav.howItWorks": "How It Works",
-    "nav.faq": "FAQ",
-    "nav.signIn": "Sign In",
-    "nav.startFree": "Start Free",
-    "nav.platform": "Platform",
-    "nav.learn": "Learn",
-    "hero.badge": "Secure Digital Voting with Full Legal Guarantees",
-    "hero.title1": "Rewrite the Rules.",
-    "hero.title2": "Together.",
-    "hero.subtitle": "The open-source platform trusted by organizations across Europe. Transform ideas into constitutional amendments using AI, and vote with blockchain-verified security.",
-    "hero.ctaPrimary": "Start Free",
-    "hero.ctaSecondary": "Request Demo",
-    "common.proposals": "Proposals",
-    "common.votes": "Votes",
-    "common.comments": "Comments",
-    "common.trending": "Trending",
-    "common.active": "Active",
-    "common.viewAll": "View all",
-    "common.search": "Search",
-    "common.submit": "Submit",
-    "common.cancel": "Cancel",
-    "ai.title": "AI Constitutional Amendment Creator",
-    "ai.subtitle": "Transform your ideas into constitutional language. Just write in plain words below.",
-    "ai.placeholder": "Example: 'Everyone should have the right to high-speed internet access'",
-    "ai.generate": "Generate Amendment",
-    "ai.generating": "Generating...",
-    "ai.submitVote": "Submit for Community Vote",
-    "footer.tagline": "Secure digital voting with full legal guarantees. The open-source platform for democratic innovation.",
-    "footer.copyright": "Democracy Project. Open source platform for democratic innovation.",
-  },
   es: {
     "nav.home": "Inicio",
     "nav.proposals": "Propuestas",
     "nav.categories": "Categorías",
     "nav.constitution": "Constitución",
     "nav.dashboard": "Panel",
-    "nav.pricing": "Precios",
     "nav.about": "Sobre nosotros",
     "nav.howItWorks": "Cómo funciona",
     "nav.faq": "FAQ",
     "nav.signIn": "Iniciar sesión",
-    "nav.startFree": "Empezar gratis",
+    "nav.participate": "Participar",
     "nav.platform": "Plataforma",
     "nav.learn": "Aprender",
     "hero.badge": "Votación digital segura con plenas garantías legales",
     "hero.title1": "Reescribe las reglas.",
     "hero.title2": "Juntos.",
-    "hero.subtitle": "La plataforma de código abierto en la que confían organizaciones de toda Europa. Transforma ideas en enmiendas constitucionales usando IA y vota con seguridad verificada por blockchain.",
-    "hero.ctaPrimary": "Empezar gratis",
-    "hero.ctaSecondary": "Solicitar demo",
+    "hero.subtitle": "La plataforma de código abierto para la democracia participativa en España. Transforma tus ideas en propuestas legislativas usando IA y vota con seguridad verificada por blockchain.",
+    "hero.ctaPrimary": "Participar",
+    "hero.ctaSecondary": "Cómo funciona",
     "common.proposals": "Propuestas",
     "common.votes": "Votos",
     "common.comments": "Comentarios",
@@ -125,12 +93,17 @@ const translations: Record<Locale, TranslationKeys> = {
     "common.search": "Buscar",
     "common.submit": "Enviar",
     "common.cancel": "Cancelar",
-    "ai.title": "Creador de Enmiendas Constitucionales con IA",
-    "ai.subtitle": "Transforma tus ideas en lenguaje constitucional. Escribe en palabras sencillas.",
+    "ai.title": "Creador de Propuestas Legislativas con IA",
+    "ai.subtitle": "Transforma tus ideas en lenguaje legislativo. Escribe en palabras sencillas.",
     "ai.placeholder": "Ejemplo: 'Todo el mundo debería tener derecho a acceso a internet de alta velocidad'",
-    "ai.generate": "Generar enmienda",
+    "ai.generate": "Generar propuesta",
     "ai.generating": "Generando...",
     "ai.submitVote": "Enviar a votación comunitaria",
+    "jurisdiction.local": "Local (Municipio)",
+    "jurisdiction.regional": "Regional (Provincia)",
+    "jurisdiction.autonomica": "Comunidad Autónoma",
+    "jurisdiction.nacional": "Nacional (España)",
+    "jurisdiction.label": "Ámbito legislativo",
     "footer.tagline": "Votación digital segura con plenas garantías legales. La plataforma de código abierto para la innovación democrática.",
     "footer.copyright": "Democracy Project. Plataforma de código abierto para la innovación democrática.",
   },
@@ -140,20 +113,19 @@ const translations: Record<Locale, TranslationKeys> = {
     "nav.categories": "Categories",
     "nav.constitution": "Constitució",
     "nav.dashboard": "Panell",
-    "nav.pricing": "Preus",
     "nav.about": "Sobre nosaltres",
     "nav.howItWorks": "Com funciona",
     "nav.faq": "FAQ",
     "nav.signIn": "Iniciar sessió",
-    "nav.startFree": "Començar gratis",
+    "nav.participate": "Participar",
     "nav.platform": "Plataforma",
     "nav.learn": "Aprendre",
     "hero.badge": "Votació digital segura amb plenes garanties legals",
     "hero.title1": "Reescriu les regles.",
     "hero.title2": "Junts.",
-    "hero.subtitle": "La plataforma de codi obert en la qual confien organitzacions de tota Europa. Transforma idees en esmenes constitucionals usant IA i vota amb seguretat verificada per blockchain.",
-    "hero.ctaPrimary": "Començar gratis",
-    "hero.ctaSecondary": "Sol·licitar demo",
+    "hero.subtitle": "La plataforma de codi obert per a la democràcia participativa a Espanya. Transforma les teves idees en propostes legislatives usant IA i vota amb seguretat verificada per blockchain.",
+    "hero.ctaPrimary": "Participar",
+    "hero.ctaSecondary": "Com funciona",
     "common.proposals": "Propostes",
     "common.votes": "Vots",
     "common.comments": "Comentaris",
@@ -163,19 +135,108 @@ const translations: Record<Locale, TranslationKeys> = {
     "common.search": "Cercar",
     "common.submit": "Enviar",
     "common.cancel": "Cancel·lar",
-    "ai.title": "Creador d'Esmenes Constitucionals amb IA",
-    "ai.subtitle": "Transforma les teves idees en llenguatge constitucional. Escriu en paraules senzilles.",
+    "ai.title": "Creador de Propostes Legislatives amb IA",
+    "ai.subtitle": "Transforma les teves idees en llenguatge legislatiu. Escriu en paraules senzilles.",
     "ai.placeholder": "Exemple: 'Tothom hauria de tenir dret a accés a internet d'alta velocitat'",
-    "ai.generate": "Generar esmena",
+    "ai.generate": "Generar proposta",
     "ai.generating": "Generant...",
     "ai.submitVote": "Enviar a votació comunitària",
+    "jurisdiction.local": "Local (Municipi)",
+    "jurisdiction.regional": "Regional (Província)",
+    "jurisdiction.autonomica": "Comunitat Autònoma",
+    "jurisdiction.nacional": "Nacional (Espanya)",
+    "jurisdiction.label": "Àmbit legislatiu",
     "footer.tagline": "Votació digital segura amb plenes garanties legals. La plataforma de codi obert per a la innovació democràtica.",
     "footer.copyright": "Democracy Project. Plataforma de codi obert per a la innovació democràtica.",
+  },
+  gl: {
+    "nav.home": "Inicio",
+    "nav.proposals": "Propostas",
+    "nav.categories": "Categorías",
+    "nav.constitution": "Constitución",
+    "nav.dashboard": "Panel",
+    "nav.about": "Sobre nós",
+    "nav.howItWorks": "Como funciona",
+    "nav.faq": "FAQ",
+    "nav.signIn": "Iniciar sesión",
+    "nav.participate": "Participar",
+    "nav.platform": "Plataforma",
+    "nav.learn": "Aprender",
+    "hero.badge": "Votación dixital segura con plenas garantías legais",
+    "hero.title1": "Reescribe as regras.",
+    "hero.title2": "Xuntos.",
+    "hero.subtitle": "A plataforma de código aberto para a democracia participativa en España. Transforma as túas ideas en propostas lexislativas usando IA e vota con seguridade verificada por blockchain.",
+    "hero.ctaPrimary": "Participar",
+    "hero.ctaSecondary": "Como funciona",
+    "common.proposals": "Propostas",
+    "common.votes": "Votos",
+    "common.comments": "Comentarios",
+    "common.trending": "Tendencia",
+    "common.active": "Activo",
+    "common.viewAll": "Ver todo",
+    "common.search": "Buscar",
+    "common.submit": "Enviar",
+    "common.cancel": "Cancelar",
+    "ai.title": "Creador de Propostas Lexislativas con IA",
+    "ai.subtitle": "Transforma as túas ideas en linguaxe lexislativa. Escribe en palabras sinxelas.",
+    "ai.placeholder": "Exemplo: 'Todo o mundo debería ter dereito a acceso a internet de alta velocidade'",
+    "ai.generate": "Xerar proposta",
+    "ai.generating": "Xerando...",
+    "ai.submitVote": "Enviar a votación comunitaria",
+    "jurisdiction.local": "Local (Concello)",
+    "jurisdiction.regional": "Rexional (Provincia)",
+    "jurisdiction.autonomica": "Comunidade Autónoma",
+    "jurisdiction.nacional": "Nacional (España)",
+    "jurisdiction.label": "Ámbito lexislativo",
+    "footer.tagline": "Votación dixital segura con plenas garantías legais. A plataforma de código aberto para a innovación democrática.",
+    "footer.copyright": "Democracy Project. Plataforma de código aberto para a innovación democrática.",
+  },
+  eu: {
+    "nav.home": "Hasiera",
+    "nav.proposals": "Proposamenak",
+    "nav.categories": "Kategoriak",
+    "nav.constitution": "Konstituzioa",
+    "nav.dashboard": "Panela",
+    "nav.about": "Guri buruz",
+    "nav.howItWorks": "Nola funtzionatzen du",
+    "nav.faq": "FAQ",
+    "nav.signIn": "Saioa hasi",
+    "nav.participate": "Parte hartu",
+    "nav.platform": "Plataforma",
+    "nav.learn": "Ikasi",
+    "hero.badge": "Bozketa digital segurua lege-berme osoekin",
+    "hero.title1": "Berridatzi arauak.",
+    "hero.title2": "Elkarrekin.",
+    "hero.subtitle": "Kode irekiko plataforma Espainiako demokrazia parte-hartzailerako. Eraldatu zure ideiak proposamen legegile bihurtuz IA erabiliz eta bozkatu blockchain bidez egiaztatutako segurtasunarekin.",
+    "hero.ctaPrimary": "Parte hartu",
+    "hero.ctaSecondary": "Nola funtzionatzen du",
+    "common.proposals": "Proposamenak",
+    "common.votes": "Botoak",
+    "common.comments": "Iruzkinak",
+    "common.trending": "Joera",
+    "common.active": "Aktibo",
+    "common.viewAll": "Dena ikusi",
+    "common.search": "Bilatu",
+    "common.submit": "Bidali",
+    "common.cancel": "Utzi",
+    "ai.title": "IA bidezko Proposamen Legegile Sortzailea",
+    "ai.subtitle": "Eraldatu zure ideiak hizkuntza legegile bihurtuz. Idatzi hitz sinpleetan.",
+    "ai.placeholder": "Adibidea: 'Denek izan beharko lukete abiadura handiko interneterako eskubidea'",
+    "ai.generate": "Proposamena sortu",
+    "ai.generating": "Sortzen...",
+    "ai.submitVote": "Komunitate-bozketara bidali",
+    "jurisdiction.local": "Tokikoa (Udala)",
+    "jurisdiction.regional": "Eskualdekoa (Probintzia)",
+    "jurisdiction.autonomica": "Autonomia Erkidegoa",
+    "jurisdiction.nacional": "Nazionala (Espainia)",
+    "jurisdiction.label": "Legegintzaren eremua",
+    "footer.tagline": "Bozketa digital segurua lege-berme osoekin. Kode irekiko plataforma berrikuntza demokratikorako.",
+    "footer.copyright": "Democracy Project. Kode irekiko plataforma berrikuntza demokratikorako.",
   },
 }
 
 export function t(locale: Locale, key: keyof TranslationKeys): string {
-  return translations[locale]?.[key] || translations.en[key] || key
+  return translations[locale]?.[key] || translations.es[key] || key
 }
 
 export default translations
