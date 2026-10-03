@@ -1,255 +1,223 @@
 "use client"
 
-import { useAdmin, type ContentMode, type ImpersonateRole } from "./admin-provider"
-import { ChevronDown, ChevronUp, Eye, EyeOff, Database, User, Settings, X } from "lucide-react"
+// The demo toolbar.
+//
+// One compact strip for showing and testing the project without touching the
+// database or logging in and out: data on/off, which identity the UI renders
+// for, the three brand themes, light/dark, and the locale.
+//
+// It is gated at build time (lib/demo-mode.ts): always in development, in
+// production only behind NEXT_PUBLIC_DEMO_TOOLBAR=1. An anonymous visitor to a
+// real deployment never sees it.
+//
+// The identity switch is COSMETIC. It changes what this browser renders and
+// nothing else — the server reads the signed session cookie and is unaware of
+// it, so previewing "admin" opens no doors. The strip says so out loud, because
+// a control that looks like privilege escalation should explain that it isn't.
 
-const roleLabels: Record<ImpersonateRole, { label: string; color: string }> = {
-  visitor:  { label: "Visitor (not logged)", color: "#888" },
-  member:   { label: "Member (email)",       color: "#4a9" },
-  citizen:  { label: "Citizen (2FA)",        color: "#49a" },
-  verified: { label: "Verified (eID)",       color: "#a4f" },
-  expert:   { label: "Expert (credential)",  color: "#fa4" },
-  admin:    { label: "Admin (god mode)",     color: "#f44" },
-}
+import type { ReactNode } from "react"
+import { useTheme } from "next-themes"
+import Link from "next/link"
+import { ChevronDown, ChevronUp, Database, Eye, Moon, Palette, RotateCcw, Sun, X } from "lucide-react"
+import { useAdmin, type BrandTheme, type ImpersonateRole, type PreviewRole } from "./admin-provider"
+import { useI18n } from "@/lib/i18n/provider"
 
-const roles: ImpersonateRole[] = ["visitor", "member", "citizen", "verified", "expert", "admin"]
+const ROLES: { value: PreviewRole; label: string; color: string }[] = [
+  { value: null, label: "Sesión real", color: "#9ca3af" },
+  { value: "visitor", label: "Invitado", color: "#94a3b8" },
+  { value: "member", label: "Miembro", color: "#4ade80" },
+  { value: "citizen", label: "Ciudadano", color: "#38bdf8" },
+  { value: "verified", label: "Verificado", color: "#a78bfa" },
+  { value: "expert", label: "Experto", color: "#fbbf24" },
+  { value: "admin", label: "Admin", color: "#f87171" },
+]
+
+const THEMES: { value: BrandTheme; label: string }[] = [
+  { value: "civitas", label: "Civitas" },
+  { value: "swiss", label: "Swiss" },
+  { value: "brutalist", label: "Brutalist" },
+]
 
 export function AdminBar() {
   const {
+    enabled,
     adminBarVisible,
     setAdminBarVisible,
     contentMode,
     setContentMode,
-    impersonateRole,
-    setImpersonateRole,
+    previewRole,
+    setPreviewRole,
+    brandTheme,
+    setBrandTheme,
     panelOpen,
     setPanelOpen,
+    reset,
   } = useAdmin()
+
+  const { theme, setTheme } = useTheme()
+  const { locale, setLocale, locales, localeNames } = useI18n()
+
+  // Not a runtime check a client can flip — the constant is inlined at build.
+  if (!enabled) return null
 
   if (!adminBarVisible) {
     return (
       <button
         onClick={() => setAdminBarVisible(true)}
-        className="fixed top-0 right-0 z-[9999] bg-red-600 text-white text-[9px] px-1.5 py-0.5 rounded-bl cursor-pointer hover:bg-red-500 transition-colors"
-        title="Show admin bar"
+        className="fixed right-0 top-0 z-[9999] cursor-pointer rounded-bl bg-slate-800 px-1.5 py-0.5 text-[9px] text-white transition-colors hover:bg-slate-700"
+        title="Mostrar barra de demo"
       >
-        <Settings className="h-2.5 w-2.5" />
+        <Eye className="h-2.5 w-2.5" />
       </button>
     )
   }
 
-  const currentRole = roleLabels[impersonateRole]
+  const activeRole = ROLES.find((r) => r.value === previewRole) ?? ROLES[0]
 
   return (
-    <>
-      {/* The 20px fixed bar */}
-      <div
-        className="fixed top-0 left-0 right-0 z-[9999] flex items-center justify-between px-3 select-none"
-        style={{
-          height: "20px",
-          background: "linear-gradient(90deg, #b91c1c 0%, #991b1b 50%, #7f1d1d 100%)",
-          color: "white",
-          fontSize: "10px",
-          fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace",
-          letterSpacing: "0.02em",
-        }}
-      >
-        {/* Left: mode + role */}
-        <div className="flex items-center gap-3">
-          {/* Content mode toggle */}
-          <button
-            onClick={() => setContentMode(contentMode === "populated" ? "empty" : "populated")}
-            className="flex items-center gap-1 hover:opacity-80 transition-opacity cursor-pointer"
-            title={contentMode === "populated" ? "Switch to empty portal" : "Switch to populated portal"}
+    <div className="fixed inset-x-0 top-0 z-[9999] font-mono text-[10px] text-white">
+      <div className="flex h-5 items-center gap-3 bg-slate-900 px-2">
+        <span className="hidden shrink-0 font-bold tracking-wide text-slate-400 sm:inline">DEMO</span>
+
+        <Segmented
+          icon={<Database className="h-2.5 w-2.5" />}
+          options={[
+            { value: "populated", label: "Con datos" },
+            { value: "empty", label: "Sin datos" },
+          ]}
+          value={contentMode}
+          onChange={(v) => setContentMode(v as "populated" | "empty")}
+        />
+
+        <span className="text-slate-700">|</span>
+
+        <label className="flex items-center gap-1">
+          <span
+            className="inline-block h-1.5 w-1.5 rounded-full"
+            style={{ background: activeRole.color }}
+          />
+          <select
+            value={previewRole === null ? "__real__" : previewRole}
+            onChange={(e) =>
+              setPreviewRole(
+                e.target.value === "__real__" ? null : (e.target.value as ImpersonateRole)
+              )
+            }
+            className="cursor-pointer rounded bg-slate-800 px-1 py-px text-[10px] text-white outline-none hover:bg-slate-700"
+            title="Sólo cambia lo que se dibuja. No concede permisos en el servidor."
           >
-            {contentMode === "populated" ? (
-              <Database className="h-2.5 w-2.5" />
-            ) : (
-              <EyeOff className="h-2.5 w-2.5" />
-            )}
-            <span className="uppercase font-bold tracking-wider">
-              {contentMode === "populated" ? "Demo data" : "Empty"}
-            </span>
-          </button>
+            {ROLES.map((r) => (
+              <option key={String(r.value)} value={r.value === null ? "__real__" : r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
 
-          <span className="opacity-30">|</span>
-
-          {/* Role selector */}
-          <div className="flex items-center gap-1">
-            <User className="h-2.5 w-2.5" />
-            <select
-              value={impersonateRole}
-              onChange={(e) => setImpersonateRole(e.target.value as ImpersonateRole)}
-              className="bg-transparent border-none outline-none text-white cursor-pointer appearance-none font-bold uppercase tracking-wider"
-              style={{
-                fontSize: "10px",
-                WebkitAppearance: "none",
-                paddingRight: "12px",
-                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`,
-                backgroundRepeat: "no-repeat",
-                backgroundPosition: "right center",
-              }}
-            >
-              {roles.map((role) => (
-                <option key={role} value={role} style={{ color: "#000", background: "#fff" }}>
-                  {roleLabels[role].label}
-                </option>
-              ))}
-            </select>
-            <span
-              className="inline-block w-1.5 h-1.5 rounded-full"
-              style={{ backgroundColor: currentRole.color }}
-            />
-          </div>
-        </div>
-
-        {/* Center: label */}
-        <div className="absolute left-1/2 -translate-x-1/2 opacity-50 font-bold uppercase tracking-widest hidden sm:block">
-          Admin Mode
-        </div>
-
-        {/* Right: expand / hide */}
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <button
             onClick={() => setPanelOpen(!panelOpen)}
-            className="flex items-center gap-0.5 hover:opacity-80 transition-opacity cursor-pointer"
-            title={panelOpen ? "Collapse panel" : "Expand panel"}
+            className="flex cursor-pointer items-center gap-0.5 transition-opacity hover:opacity-80"
+            title={panelOpen ? "Contraer" : "Más opciones"}
           >
-            <span className="hidden sm:inline">More</span>
+            <span className="hidden sm:inline">Más</span>
             {panelOpen ? <ChevronUp className="h-2.5 w-2.5" /> : <ChevronDown className="h-2.5 w-2.5" />}
           </button>
+          <Link
+            href="/admin"
+            className="rounded bg-white/15 px-1.5 py-px font-semibold transition-colors hover:bg-white/25"
+            title="Elecciones, censo y verificación (requiere ser admin de verdad)"
+          >
+            Consola
+          </Link>
           <button
             onClick={() => setAdminBarVisible(false)}
-            className="hover:opacity-80 transition-opacity cursor-pointer"
-            title="Hide admin bar"
+            className="cursor-pointer transition-opacity hover:opacity-80"
+            title="Ocultar"
           >
             <X className="h-2.5 w-2.5" />
           </button>
         </div>
       </div>
 
-      {/* Expanded panel */}
       {panelOpen && (
-        <div
-          className="fixed left-0 right-0 z-[9998] border-b border-red-800/50 shadow-lg"
-          style={{
-            top: "20px",
-            background: "linear-gradient(180deg, #1c1917 0%, #0c0a09 100%)",
-            color: "#e7e5e4",
-            fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace",
-            fontSize: "11px",
-          }}
-        >
-          <div className="container mx-auto px-4 py-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="border-t border-slate-700 bg-slate-800 px-2 py-2">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Segmented
+              icon={<Palette className="h-2.5 w-2.5" />}
+              options={THEMES.map((t) => ({ value: t.value, label: t.label }))}
+              value={brandTheme}
+              onChange={(v) => setBrandTheme(v as BrandTheme)}
+            />
 
-              {/* Content Mode */}
-              <div>
-                <div className="text-[9px] uppercase tracking-widest text-red-400 font-bold mb-1.5">Content Mode</div>
-                <div className="flex gap-1">
-                  {(["populated", "empty"] as ContentMode[]).map((mode) => (
-                    <button
-                      key={mode}
-                      onClick={() => setContentMode(mode)}
-                      className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-all ${
-                        contentMode === mode
-                          ? "bg-red-600 text-white"
-                          : "bg-stone-800 text-stone-400 hover:bg-stone-700"
-                      }`}
-                    >
-                      {mode === "populated" ? "Demo Data" : "Empty Portal"}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-[9px] text-stone-500 mt-1">
-                  {contentMode === "populated"
-                    ? "Showing fake proposals, votes, comments"
-                    : "Empty state — first visitor experience"}
-                </p>
-              </div>
+            <Segmented
+              icon={theme === "dark" ? <Moon className="h-2.5 w-2.5" /> : <Sun className="h-2.5 w-2.5" />}
+              options={[
+                { value: "light", label: "Claro" },
+                { value: "dark", label: "Oscuro" },
+                { value: "system", label: "Sistema" },
+              ]}
+              value={theme ?? "system"}
+              onChange={setTheme}
+            />
 
-              {/* User Impersonation */}
-              <div>
-                <div className="text-[9px] uppercase tracking-widest text-red-400 font-bold mb-1.5">Impersonate User</div>
-                <div className="flex flex-wrap gap-1">
-                  {roles.map((role) => (
-                    <button
-                      key={role}
-                      onClick={() => setImpersonateRole(role)}
-                      className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer transition-all ${
-                        impersonateRole === role
-                          ? "text-white"
-                          : "bg-stone-800 text-stone-400 hover:bg-stone-700"
-                      }`}
-                      style={
-                        impersonateRole === role
-                          ? { backgroundColor: roleLabels[role].color }
-                          : undefined
-                      }
-                    >
-                      {role}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-[9px] text-stone-500 mt-1">
-                  Currently: {currentRole.label}
-                </p>
-              </div>
+            <Segmented
+              options={locales.map((l) => ({ value: l, label: localeNames[l] }))}
+              value={locale}
+              onChange={(v) => setLocale(v as typeof locale)}
+            />
 
-              {/* Quick Info */}
-              <div>
-                <div className="text-[9px] uppercase tracking-widest text-red-400 font-bold mb-1.5">Current State</div>
-                <div className="space-y-0.5 text-[10px]">
-                  <div className="flex justify-between">
-                    <span className="text-stone-500">Content:</span>
-                    <span className="font-bold">{contentMode}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-stone-500">User:</span>
-                    <span className="font-bold" style={{ color: currentRole.color }}>{impersonateRole}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-stone-500">Logged in:</span>
-                    <span className="font-bold">{impersonateRole === "visitor" ? "No" : "Yes"}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Shortcuts */}
-              <div>
-                <div className="text-[9px] uppercase tracking-widest text-red-400 font-bold mb-1.5">Quick Scenarios</div>
-                <div className="flex flex-col gap-1">
-                  <button
-                    onClick={() => { setContentMode("empty"); setImpersonateRole("visitor") }}
-                    className="px-2 py-1 rounded bg-stone-800 text-stone-300 text-[10px] font-bold cursor-pointer hover:bg-stone-700 text-left transition-all"
-                  >
-                    First-time visitor (empty)
-                  </button>
-                  <button
-                    onClick={() => { setContentMode("populated"); setImpersonateRole("visitor") }}
-                    className="px-2 py-1 rounded bg-stone-800 text-stone-300 text-[10px] font-bold cursor-pointer hover:bg-stone-700 text-left transition-all"
-                  >
-                    Returning visitor (populated)
-                  </button>
-                  <button
-                    onClick={() => { setContentMode("populated"); setImpersonateRole("member") }}
-                    className="px-2 py-1 rounded bg-stone-800 text-stone-300 text-[10px] font-bold cursor-pointer hover:bg-stone-700 text-left transition-all"
-                  >
-                    Logged-in member
-                  </button>
-                  <button
-                    onClick={() => { setContentMode("populated"); setImpersonateRole("admin") }}
-                    className="px-2 py-1 rounded bg-stone-800 text-stone-300 text-[10px] font-bold cursor-pointer hover:bg-stone-700 text-left transition-all"
-                  >
-                    Admin (full access)
-                  </button>
-                </div>
-              </div>
-
-            </div>
+            <button
+              onClick={reset}
+              className="flex cursor-pointer items-center gap-1 rounded bg-slate-700 px-1.5 py-px transition-colors hover:bg-slate-600"
+              title="Volver a los valores por defecto"
+            >
+              <RotateCcw className="h-2.5 w-2.5" />
+              Reiniciar
+            </button>
           </div>
+
+          <p className="mt-2 max-w-3xl leading-relaxed text-slate-400">
+            La identidad simulada sólo afecta a lo que se dibuja en este navegador. El servidor lee
+            la cookie de sesión firmada y no ve nada de esto, así que previsualizar «Admin» no
+            concede ningún permiso real — <code className="text-slate-300">/admin</code> y las rutas
+            de administración siguen respondiendo 401.
+          </p>
         </div>
       )}
-    </>
+    </div>
+  )
+}
+
+function Segmented({
+  icon,
+  options,
+  value,
+  onChange,
+}: {
+  icon?: ReactNode
+  options: { value: string; label: string }[]
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      {icon && <span className="text-slate-500">{icon}</span>}
+      <div className="flex overflow-hidden rounded border border-slate-700">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            onClick={() => onChange(o.value)}
+            className={`cursor-pointer px-1.5 py-px transition-colors ${
+              value === o.value
+                ? "bg-slate-100 font-semibold text-slate-900"
+                : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }

@@ -13,8 +13,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 })
     }
 
+    // Never report a password change that did not happen.
     if (!process.env.DATABASE_URL) {
-      return NextResponse.json({ message: "Password reset successfully" })
+      return NextResponse.json(
+        { error: "Password reset is temporarily unavailable. Please try again shortly." },
+        { status: 503 },
+      )
     }
 
     const { default: prisma } = await import("@/lib/prisma")

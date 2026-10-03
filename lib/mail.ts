@@ -19,6 +19,7 @@ export async function sendVerificationEmail(to: string, token: string, name?: st
   const url = `${BASE_URL}/verify-email?token=${token}`
   await sendMail({
     to,
+    template: "verification",
     subject: 'Verify your email — Democracy Project',
     html: emailTemplate({
       title: 'Verify your email',
@@ -35,6 +36,7 @@ export async function sendPasswordResetEmail(to: string, token: string, name?: s
   const url = `${BASE_URL}/reset-password?token=${token}`
   await sendMail({
     to,
+    template: "password-reset",
     subject: 'Reset your password — Democracy Project',
     html: emailTemplate({
       title: 'Reset your password',
@@ -50,6 +52,7 @@ export async function sendPasswordResetEmail(to: string, token: string, name?: s
 export async function sendWelcomeEmail(to: string, name: string) {
   await sendMail({
     to,
+    template: "welcome",
     subject: 'Welcome to Democracy Project',
     html: emailTemplate({
       title: 'Welcome to Democracy Project',
@@ -65,6 +68,7 @@ export async function sendWelcomeEmail(to: string, name: string) {
 export async function sendProposalStatusEmail(to: string, name: string, proposalTitle: string, newStatus: string, proposalId: string) {
   await sendMail({
     to,
+    template: "proposal-status",
     subject: `Your proposal status changed — ${proposalTitle}`,
     html: emailTemplate({
       title: 'Proposal Update',
@@ -80,6 +84,7 @@ export async function sendProposalStatusEmail(to: string, name: string, proposal
 export async function sendVoteReceivedEmail(to: string, name: string, proposalTitle: string, proposalId: string, totalVotes: number) {
   await sendMail({
     to,
+    template: "vote-received",
     subject: `New vote on your proposal — ${proposalTitle}`,
     html: emailTemplate({
       title: 'New Vote Received',
@@ -101,6 +106,7 @@ export async function sendSeasonNotificationEmail(to: string, name: string, seas
   const msg = messages[type]
   await sendMail({
     to,
+    template: "season-notification",
     subject: msg.subject,
     html: emailTemplate({
       title: msg.subject,
@@ -116,6 +122,7 @@ export async function sendSeasonNotificationEmail(to: string, name: string, seas
 export async function sendAchievementEmail(to: string, name: string, achievementName: string, xpEarned: number) {
   await sendMail({
     to,
+    template: "achievement",
     subject: `Achievement unlocked — ${achievementName}`,
     html: emailTemplate({
       title: 'Achievement Unlocked!',
@@ -128,20 +135,83 @@ export async function sendAchievementEmail(to: string, name: string, achievement
   })
 }
 
-// Core send function
-async function sendMail({ to, subject, html }: { to: string; subject: string; html: string }) {
+// Core send function.
+//
+// Every send is recorded in EmailLog with the status that ACTUALLY happened.
+// Previously the only log write lived in the registration route, hard-coded to
+// SENT and placed outside the send's try/catch — so a bounced email, and every
+// email in dry-run mode, was recorded as delivered. An audit trail that always
+// says "sent" is worse than none, because it is trusted.
+//
+// Logging never throws: failing to record a send must not fail the send, and
+// failing to record a failure must not mask it.
+async function sendMail({
+  to,
+  subject,
+  html,
+  template = "generic",
+  userId,
+}: {
+  to: string
+  subject: string
+  html: string
+  /** Which template this was, for the audit trail. */
+  template?: string
+  /** The recipient's user id, when known. */
+  userId?: string
+}) {
+  // SMTP_PASSWORD is the live/dry-run switch. In dry-run nothing is delivered,
+  // so the log says QUEUED — not SENT.
   if (!process.env.SMTP_PASSWORD) {
     console.log(`[Mail] Would send to ${to}: ${subject}`)
     console.log(`[Mail] Set SMTP_PASSWORD to enable real email delivery`)
+    await logEmail({ to, subject, template, userId, status: "QUEUED", error: "SMTP not configured" })
     return
   }
 
   try {
     await transporter.sendMail({ from: FROM, to, subject, html })
     console.log(`[Mail] Sent to ${to}: ${subject}`)
+    await logEmail({ to, subject, template, userId, status: "SENT", sentAt: new Date() })
   } catch (error) {
     console.error(`[Mail] Failed to send to ${to}:`, error)
+    await logEmail({
+      to,
+      subject,
+      template,
+      userId,
+      status: "FAILED",
+      error: error instanceof Error ? error.message : String(error),
+    })
     throw error
+  }
+}
+
+async function logEmail(entry: {
+  to: string
+  subject: string
+  template: string
+  userId?: string
+  status: "QUEUED" | "SENT" | "FAILED"
+  sentAt?: Date
+  error?: string
+}) {
+  try {
+    const { prisma } = await import("@/lib/prisma")
+    await prisma.emailLog.create({
+      data: {
+        userId: entry.userId ?? null,
+        to: entry.to,
+        subject: entry.subject,
+        template: entry.template,
+        status: entry.status,
+        sentAt: entry.sentAt ?? null,
+        error: entry.error ?? null,
+      },
+    })
+  } catch (err) {
+    // The audit trail is best-effort by design; the send is what matters.
+    console.error("[Mail] Could not record EmailLog entry:", err)
   }
 }
 

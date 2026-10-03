@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from "next/server"
 import crypto from "crypto"
+import { clientKey, rateLimit, RateLimitError } from "@/lib/rate-limit"
 
 // POST /api/auth/register — Register a new user
 export async function POST(request: NextRequest) {
   try {
-    const { name, email, password } = await request.json()
+    // Unbounded registration is unbounded outbound mail, and free account
+    // creation on a platform whose whole premise is one person = one vote.
+    rateLimit(`register:${clientKey(request)}`, { limit: 5, windowSeconds: 3600 })
+
+    const { name, email: rawEmail, password } = await request.json()
+
+    // Sign-in looks accounts up by lowercased address, so store them that way.
+    // Registering "Bob@Example.com" verbatim used to create an account that
+    // could never be signed into.
+    const email = typeof rawEmail === "string" ? rawEmail.toLowerCase().trim() : rawEmail
 
     if (!name || !email || !password) {
       return NextResponse.json({ error: "Name, email, and password are required" }, { status: 400 })
@@ -14,16 +24,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 })
     }
 
-    // Check if database is available
+    // No silent mock mode. Telling someone their account was created when no
+    // account exists is worse than an outage.
     if (!process.env.DATABASE_URL) {
-      // Mock mode — return success without actually creating user
-      return NextResponse.json({
-        id: `user_${Date.now()}`,
-        name,
-        email,
-        tier: "MEMBER",
-        message: "Account created. Please check your email to verify your account.",
-      }, { status: 201 })
+      return NextResponse.json(
+        { error: "Registration is temporarily unavailable. Please try again shortly." },
+        { status: 503 },
+      )
     }
 
     // Production mode with Prisma
@@ -69,21 +76,10 @@ export async function POST(request: NextRequest) {
       // Don't fail registration if email fails
     }
 
-    // Log email sent
-    try {
-      await prisma.emailLog.create({
-        data: {
-          userId: user.id,
-          to: email,
-          subject: "Verify your email — Democracy Project",
-          template: "verification",
-          status: "SENT",
-          sentAt: new Date(),
-        },
-      })
-    } catch {
-      // EmailLog model may not exist yet if migration hasn't run
-    }
+    // The EmailLog entry is written inside sendMail(), with the status that
+    // actually happened. This route used to write its own, hard-coded to SENT
+    // and outside the send's try/catch — so failed and dry-run mail alike were
+    // recorded as delivered.
 
     return NextResponse.json({
       id: user.id,
@@ -93,6 +89,12 @@ export async function POST(request: NextRequest) {
       message: "Account created. Please check your email to verify your account.",
     }, { status: 201 })
   } catch (error) {
+    if (error instanceof RateLimitError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 429, headers: { "Retry-After": String(error.retryAfterSeconds) } },
+      )
+    }
     console.error("[Register] Error:", error)
     return NextResponse.json({ error: "Failed to create account" }, { status: 500 })
   }

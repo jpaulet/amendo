@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from "next/server"
+import { clientKey, rateLimit, RateLimitError } from "@/lib/rate-limit"
 import crypto from "crypto"
 
 // POST /api/auth/forgot-password — Request password reset
 export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json()
+    // Mail amplification: this endpoint sends to any address given to it.
+    rateLimit(`forgot-password:${clientKey(request)}`, { limit: 5, windowSeconds: 3600 })
+
+    const { email: rawEmail } = await request.json()
+
+    // Accounts are stored lowercased — match how sign-in looks them up.
+    const email = typeof rawEmail === "string" ? rawEmail.toLowerCase().trim() : rawEmail
 
     if (!email) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 })
@@ -44,6 +51,12 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(successResponse)
   } catch (error) {
+    if (error instanceof RateLimitError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 429, headers: { "Retry-After": String(error.retryAfterSeconds) } },
+      )
+    }
     console.error("[ForgotPassword] Error:", error)
     return NextResponse.json({ error: "Request failed" }, { status: 500 })
   }

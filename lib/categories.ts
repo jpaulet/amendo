@@ -1,3 +1,5 @@
+import type { ProposalCategory } from "@prisma/client"
+
 export const categories = [
   {
     id: "civil-rights",
@@ -103,3 +105,61 @@ export const categories = [
 
 export const getCategoryById = (id: string) => categories.find((cat) => cat.id === id)
 export const getTrendingCategories = () => categories.filter((cat) => cat.trending)
+
+// ─── Category identifiers ────────────────────────────────────────────
+//
+// Three names exist for the same concept and they must not be confused:
+//
+//   id    "economic-policy"      — URLs and API query strings
+//   enum  ECONOMIC_POLICY        — the ProposalCategory column in Postgres
+//   name  "Política Económica"   — what a citizen reads
+//
+// The mapping between id and enum is mechanical, so derive it rather than
+// maintaining a second table that can drift.
+
+const toEnumName = (id: string) => id.replace(/-/g, "_").toUpperCase()
+
+const ID_TO_ENUM = new Map<string, ProposalCategory>(
+  categories.map((c) => [c.id, toEnumName(c.id) as ProposalCategory])
+)
+const ENUM_TO_ID = new Map<string, string>(
+  categories.map((c) => [toEnumName(c.id), c.id])
+)
+const NAME_TO_ENUM = new Map<string, ProposalCategory>(
+  categories.map((c) => [c.name.toLowerCase(), toEnumName(c.id) as ProposalCategory])
+)
+
+/**
+ * Resolve any of the three forms to the database enum.
+ *
+ * The proposal form posts the Spanish display name while the category pages
+ * link by id, so both have to be accepted at the API boundary. Returns null
+ * for anything unrecognised — callers reject rather than guessing, because
+ * guessing files a proposal under the wrong policy area.
+ */
+export function toCategoryEnum(value: string | null | undefined): ProposalCategory | null {
+  if (!value) return null
+  const raw = value.trim()
+  return (
+    ID_TO_ENUM.get(raw.toLowerCase()) ??
+    NAME_TO_ENUM.get(raw.toLowerCase()) ??
+    ID_TO_ENUM.get(raw.toLowerCase().replace(/_/g, "-")) ??
+    null
+  )
+}
+
+/** The URL/query id for a database enum value. */
+export function toCategoryId(value: string): string {
+  return ENUM_TO_ID.get(value) ?? value.toLowerCase().replace(/_/g, "-")
+}
+
+/**
+ * The citizen-facing display name for a database enum value.
+ *
+ * The proposals list filters client-side by comparing against this string, so
+ * responses keep carrying it even though the column holds the enum.
+ */
+export function toCategoryName(value: string): string {
+  const id = toCategoryId(value)
+  return categories.find((c) => c.id === id)?.name ?? value
+}

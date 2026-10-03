@@ -1,11 +1,30 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
+// Identity for the client, derived from the real NextAuth session.
+//
+// This provider previously invented its own user: `login()` ignored the
+// password entirely, set a hard-coded "John Citizen" object in React state,
+// and every gated feature in the UI believed it. Sign-in was a 800ms
+// setTimeout. Nothing ever reached the server.
+//
+// Now the single source of truth is the signed session cookie. `login()`
+// delegates to NextAuth and returns whether the credentials were actually
+// accepted; the UI can no longer grant itself an identity.
+//
+// Admin impersonation is kept — it is genuinely useful for previewing how each
+// tier sees the product — but it is now cosmetic and restricted: it only
+// applies to a session that is really flagged `isAdmin` in the database, and
+// it never changes what the server will authorise. Every API route derives the
+// caller from the session cookie via `getSessionUser()`, so impersonating
+// "expert" in the browser does not grant a single extra permission.
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { useSession, signIn, signOut } from "next-auth/react"
 import { useAdmin, type ImpersonateRole } from "./admin-provider"
 
 // Identity tiers match PRD: L0-L4
 // Vote weight is ALWAYS 1 — 1 person = 1 vote (non-negotiable)
-type UserTier = "visitor" | "member" | "citizen" | "verified" | "expert"
+export type UserTier = "visitor" | "member" | "citizen" | "verified" | "expert"
 
 interface User {
   id: string
@@ -15,110 +34,125 @@ interface User {
   xp: number
   level: number
   isAdmin?: boolean
+  /** True when this user is an admin previewing another tier, not a real account state. */
+  impersonating?: boolean
+}
+
+export interface LoginResult {
+  ok: boolean
+  error?: string
 }
 
 interface AuthContextType {
   user: User | null
-  login: (email?: string, password?: string) => void
-  logout: () => void
-  upgradeTier: (tier: UserTier) => void
+  /** Resolves once NextAuth has answered — render skeletons, not "signed out", while true. */
+  loading: boolean
+  login: (email: string, password: string) => Promise<LoginResult>
+  logout: () => Promise<void>
+  /** Re-reads tier/XP from the database (e.g. after eID verification). */
+  refresh: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-// Mock users for each impersonation role
-const impersonatedUsers: Record<Exclude<ImpersonateRole, "visitor">, User> = {
-  member: {
-    id: "imp-member",
-    name: "Alex Member",
-    email: "alex@example.com",
-    tier: "member",
-    xp: 350,
-    level: 2,
-  },
-  citizen: {
-    id: "imp-citizen",
-    name: "Jordan Citizen",
-    email: "jordan@example.com",
-    tier: "citizen",
-    xp: 1250,
-    level: 5,
-  },
-  verified: {
-    id: "imp-verified",
-    name: "Maria Verified",
-    email: "maria@example.com",
-    tier: "verified",
-    xp: 4200,
-    level: 12,
-  },
-  expert: {
-    id: "imp-expert",
-    name: "Dr. Elena Expert",
-    email: "elena@example.com",
-    tier: "expert",
-    xp: 9800,
-    level: 22,
-  },
-  admin: {
-    id: "imp-admin",
-    name: "System Admin",
-    email: "admin@democracy.org",
-    tier: "expert",
-    xp: 99999,
-    level: 99,
-    isAdmin: true,
-  },
+/** DB stores tiers uppercase (`VERIFIED`); the UI has always used lowercase. */
+function toClientTier(tier: unknown): UserTier {
+  const t = String(tier ?? "").toLowerCase()
+  return (["member", "citizen", "verified", "expert"] as const).includes(t as never)
+    ? (t as UserTier)
+    : "member"
+}
+
+const previewNames: Record<Exclude<ImpersonateRole, "visitor">, string> = {
+  member: "Miembro (vista previa)",
+  citizen: "Ciudadano (vista previa)",
+  verified: "Ciudadano verificado (vista previa)",
+  expert: "Experto (vista previa)",
+  admin: "Administrador (vista previa)",
+}
+
+const previewXp: Record<Exclude<ImpersonateRole, "visitor">, number> = {
+  member: 40,
+  citizen: 180,
+  verified: 620,
+  expert: 1450,
+  admin: 2400,
+}
+
+/** Preview personas for the demo toolbar. Cosmetic only — never sent to the server. */
+const previewTiers: Record<Exclude<ImpersonateRole, "visitor">, UserTier> = {
+  member: "member",
+  citizen: "citizen",
+  verified: "verified",
+  expert: "expert",
+  admin: "expert",
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { impersonateRole } = useAdmin()
-  const [manualUser, setManualUser] = useState<User | null>(null)
-  // Track whether impersonation is active (admin bar is driving the user)
-  const [impersonationActive, setImpersonationActive] = useState(true)
+  const { data: session, status, update } = useSession()
+  const { enabled: demoEnabled, previewRole } = useAdmin()
 
-  // Compute the effective user based on impersonation or manual login
-  let user: User | null = null
-  if (impersonationActive) {
-    if (impersonateRole === "visitor") {
-      user = null
-    } else {
-      user = impersonatedUsers[impersonateRole]
+  const raw = session?.user as Record<string, unknown> | undefined
+
+  let user: User | null = raw?.id
+    ? {
+        id: String(raw.id),
+        name: String(raw.name ?? "Citizen"),
+        email: String(raw.email ?? ""),
+        tier: toClientTier(raw.tier),
+        xp: Number(raw.xp ?? 0),
+        level: Number(raw.level ?? 1),
+        isAdmin: Boolean(raw.isAdmin),
+      }
+    : null
+
+  // ── Preview personas ──────────────────────────────────────────────
+  //
+  // Previously this required an already-admin session, which made it useless
+  // for its main purpose: seeing what a signed-out visitor gets. Now any
+  // preview role can be selected, but ONLY where the demo toolbar is enabled
+  // at build time (development, or an explicitly flagged demo deployment).
+  //
+  // This is cosmetic and client-side. Every API route derives identity from
+  // the signed session cookie via lib/session.ts and cannot see this, so
+  // previewing "admin" grants exactly zero server permissions — the /admin
+  // console and every admin endpoint still answer 401/403 to a real visitor.
+  if (demoEnabled && previewRole !== null) {
+    user =
+      previewRole === "visitor"
+        ? null
+        : {
+            id: user?.id ?? "preview-user",
+            name: user?.name ?? previewNames[previewRole],
+            email: user?.email ?? `${previewRole}@preview.local`,
+            tier: previewTiers[previewRole],
+            xp: user?.xp ?? previewXp[previewRole],
+            level: user?.level ?? 1,
+            isAdmin: previewRole === "admin",
+            impersonating: true,
+          }
+  }
+
+  const login = async (email: string, password: string): Promise<LoginResult> => {
+    const res = await signIn("credentials", { email, password, redirect: false })
+    if (res?.ok) return { ok: true }
+    return {
+      ok: false,
+      error:
+        "We could not sign you in. Check your email and password — and make sure you have clicked the verification link we emailed you.",
     }
-  } else {
-    user = manualUser
   }
 
-  // When admin changes impersonation role, activate impersonation
-  useEffect(() => {
-    setImpersonationActive(true)
-  }, [impersonateRole])
-
-  const login = (email?: string, _password?: string) => {
-    setManualUser({
-      id: "1",
-      name: "John Citizen",
-      email: email || "john@example.com",
-      tier: "member",
-      xp: 1250,
-      level: 5,
-    })
-    setImpersonationActive(false)
+  const logout = async () => {
+    await signOut({ redirect: false })
   }
 
-  const logout = () => {
-    setManualUser(null)
-    setImpersonationActive(true)
-  }
-
-  const upgradeTier = (tier: UserTier) => {
-    if (user && !impersonationActive && manualUser) {
-      setManualUser({ ...manualUser, tier })
-    }
+  const refresh = async () => {
+    await update()
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, upgradeTier }}>
+    <AuthContext.Provider value={{ user, loading: status === "loading", login, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   )

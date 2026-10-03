@@ -1,4 +1,5 @@
 import prisma from './prisma'
+import type { Prisma } from "@prisma/client"
 
 // Check if database is connected
 export async function isDatabaseConnected(): Promise<boolean> {
@@ -56,7 +57,14 @@ export async function updateUserXp(userId: string, xpToAdd: number) {
 // Activity logging
 export async function logActivity(userId: string, type: string, xpEarned: number, metadata?: Record<string, unknown>) {
   return prisma.activity.create({
-    data: { userId, type: type as any, xpEarned, metadata: metadata ?? undefined },
+    // Prisma's InputJsonValue does not accept a bare Record<string, unknown>;
+    // the value is JSON-serializable by contract, so assert at the boundary.
+    data: {
+      userId,
+      type: type as any,
+      xpEarned,
+      metadata: (metadata ?? undefined) as Prisma.InputJsonValue | undefined,
+    },
   })
 }
 

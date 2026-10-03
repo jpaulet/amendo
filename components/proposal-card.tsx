@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { useAuthGate } from "@/components/auth-gate"
-import { ThumbsUp, ThumbsDown, MessageCircle, Share2, Flame, Clock, Zap, Eye } from "lucide-react"
+import { ThumbsUp, ThumbsDown, MessageCircle, Share2, Flame, Clock, Zap, Eye, Lightbulb, FileEdit, FileText, CheckCircle2, ArrowUp } from "lucide-react"
+import { STAGES, type ProposalStage } from "@/lib/proposal-lifecycle"
 
 interface ProposalCardProps {
   proposal: {
@@ -18,15 +19,25 @@ interface ProposalCardProps {
     upvotes: number
     downvotes: number
     author?: string
+    authorName?: string
     createdAt: string
     status: string
+    stage?: ProposalStage
     views?: number
     comments?: number
     trending?: boolean
     viral?: boolean
     timeLeft?: string
+    qualityScore?: number
   }
   variant?: "default" | "compact" | "featured"
+}
+
+const STAGE_ICONS = {
+  idea: Lightbulb,
+  borrador: FileEdit,
+  propuesta: FileText,
+  aprobada: CheckCircle2,
 }
 
 export function ProposalCard({ proposal, variant = "default" }: ProposalCardProps) {
@@ -35,6 +46,10 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
   const netVotes = proposal.upvotes - proposal.downvotes
   const totalVotes = proposal.upvotes + proposal.downvotes
   const upvotePercentage = totalVotes > 0 ? (proposal.upvotes / totalVotes) * 100 : 0
+  const stage = proposal.stage || "idea"
+  const stageConfig = STAGES[stage]
+  const StageIcon = STAGE_ICONS[stage]
+  const author = proposal.authorName || proposal.author || "Anónimo"
 
   const handleVote = (voteType: "up" | "down") => {
     if (!requireAuth("vote")) return
@@ -53,7 +68,10 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
                   <h3 className="font-heading font-semibold truncate hover:text-primary transition-colors">{proposal.title}</h3>
                   <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                     <Badge variant="outline" className="text-xs">{proposal.category}</Badge>
-                    <span>por {proposal.author || "Anónimo"}</span>
+                    <Badge variant="outline" className={`text-[10px] ${stageConfig.color}`}>
+                      <StageIcon className="h-2.5 w-2.5 mr-0.5" />{stageConfig.label}
+                    </Badge>
+                    <span>por {author}</span>
                   </div>
                 </div>
                 <div className="text-center ml-4">
@@ -75,6 +93,10 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
+            {/* Stage badge */}
+            <Badge className={`text-[10px] font-mono ${stageConfig.bgColor} ${stageConfig.color} border ${stageConfig.borderColor} hover:${stageConfig.bgColor}`}>
+              <StageIcon className="h-3 w-3 mr-1" />{stageConfig.label}
+            </Badge>
             <Badge variant="secondary" className="text-xs">{proposal.category}</Badge>
             {proposal.trending && (
               <Badge className="text-xs bg-orange-500 text-white">
@@ -87,6 +109,16 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
               </Badge>
             )}
           </div>
+          {/* Quality score mini */}
+          {proposal.qualityScore != null && proposal.qualityScore > 0 && (
+            <div className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+              proposal.qualityScore >= 80 ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20" :
+              proposal.qualityScore >= 60 ? "text-amber-600 bg-amber-50 dark:bg-amber-900/20" :
+              "text-red-600 bg-red-50 dark:bg-red-900/20"
+            }`}>
+              {proposal.qualityScore}
+            </div>
+          )}
         </div>
         <Link href={`/proposal/${proposal.id}`} className="group-hover:text-primary transition-colors">
           <h3 className="font-heading text-lg font-semibold leading-tight line-clamp-2">{proposal.title}</h3>
@@ -99,9 +131,9 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-1.5">
             <Avatar className="h-6 w-6">
-              <AvatarFallback className="text-xs bg-primary/10 text-primary">{(proposal.author || "A").charAt(0)}</AvatarFallback>
+              <AvatarFallback className="text-xs bg-primary/10 text-primary">{author.charAt(0)}</AvatarFallback>
             </Avatar>
-            <span className="text-muted-foreground">{proposal.author || "Anónimo"}</span>
+            <span className="text-muted-foreground">{author}</span>
           </div>
           <div className="flex items-center gap-3">
             {proposal.views != null && (
@@ -128,7 +160,7 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => handleVote("up")}
+                onClick={(e) => { e.preventDefault(); handleVote("up") }}
                 className={`h-7 px-2.5 rounded-full text-xs text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 ${userVote === "up" ? "bg-green-600 !text-white hover:bg-green-700 dark:hover:bg-green-700" : ""}`}
               >
                 <ThumbsUp className="h-3 w-3 mr-1" />{proposal.upvotes}
@@ -136,7 +168,7 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => handleVote("down")}
+                onClick={(e) => { e.preventDefault(); handleVote("down") }}
                 className={`h-7 px-2.5 rounded-full text-xs text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 ${userVote === "down" ? "bg-red-600 !text-white hover:bg-red-700 dark:hover:bg-red-700" : ""}`}
               >
                 <ThumbsDown className="h-3 w-3 mr-1" />{proposal.downvotes}
@@ -156,11 +188,18 @@ export function ProposalCard({ proposal, variant = "default" }: ProposalCardProp
           </div>
         </div>
 
-        {/* Approval bar */}
+        {/* Approval bar with advancement indicator */}
         <div className="space-y-1">
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>Aprobación</span>
-            <span>{upvotePercentage.toFixed(0)}%</span>
+            <span className="flex items-center gap-1">
+              {stage !== "aprobada" && upvotePercentage >= (STAGES[stage].minApproval) && proposal.upvotes >= STAGES[stage].minUpvotes && (
+                <span className="text-emerald-500 flex items-center gap-0.5">
+                  <ArrowUp className="h-2.5 w-2.5" /> Listo
+                </span>
+              )}
+              {upvotePercentage.toFixed(0)}%
+            </span>
           </div>
           <div className="w-full bg-muted rounded-full h-1.5">
             <div

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getSessionUser } from "@/lib/session"
 
 // GET /api/profile — Get user profile
 export async function GET(request: NextRequest) {
-  const userId = request.headers.get("x-user-id")
+  const userId = (await getSessionUser())?.id ?? null
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
@@ -84,7 +85,7 @@ export async function GET(request: NextRequest) {
 
 // PATCH /api/profile — Update user profile
 export async function PATCH(request: NextRequest) {
-  const userId = request.headers.get("x-user-id")
+  const userId = (await getSessionUser())?.id ?? null
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }

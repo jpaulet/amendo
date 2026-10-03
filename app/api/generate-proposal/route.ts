@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { buildAISystemPrompt } from "@/lib/ai-constitution"
-import { preScreenContent, parseAIModerationResult, type ModerationResult } from "@/lib/content-moderation"
-
-const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages"
+import { preScreenContent, type ContentFlag, type ModerationResult } from "@/lib/content-moderation"
+import { aiRegistry, initAI } from "@/lib/ai/index"
 
 interface JurisdictionInput {
   scope: "local" | "regional" | "autonomica" | "nacional"
@@ -22,14 +21,12 @@ function generateMockResponse(idea: string, jurisdiction?: JurisdictionInput) {
   const scopeContext = scopeLabels[scope]
 
   return {
-    // Moderation fields
     status: "APPROVED" as "APPROVED" | "FLAGGED" | "BLOCKED",
-    flags: [],
+    flags: [] as ContentFlag[],
     labels: ["CLEAN"],
     constitutionalCompatibility: 0.85,
     humanRightsAssessment: "This proposal is compatible with fundamental human rights. No conflicts detected with UDHR, ICCPR, or ICESCR provisions.",
     vulnerablePopulationsImpact: "No negative impact on vulnerable populations detected. The proposal applies equally to all citizens.",
-    // Proposal fields
     title: `Propuesta legislativa: ${idea.slice(0, 50)}${idea.length > 50 ? "..." : ""}`,
     legalText: `SECCIÓN 1. DECLARACIÓN DE DERECHO
 ${idea.charAt(0).toUpperCase() + idea.slice(1)} será reconocido y protegido como un derecho fundamental de todos los ciudadanos y residentes de ${scopeContext}.
@@ -52,21 +49,9 @@ La presente norma entrará en vigor un año después de su ratificación conform
     summary: `Esta propuesta establece "${idea}" como un derecho protegido en ${scopeContext}. Crea obligaciones vinculantes para el Estado y proporciona a los ciudadanos recursos judiciales en caso de vulneración.`,
     votingQuestion: `¿Debería ${scopeContext} aprobar legislación que garantice que ${idea.toLowerCase()}?`,
     similarLaws: [
-      {
-        name: "Declaración Universal de Derechos Humanos, Artículo 25",
-        country: "Internacional",
-        description: "Establece derechos amplios a un nivel de vida adecuado que abarca protecciones relacionadas.",
-      },
-      {
-        name: "Carta de los Derechos Fundamentales de la UE",
-        country: "UE",
-        description: "Marco integral de protección de derechos fundamentales en los Estados miembros.",
-      },
-      {
-        name: "Constitución Española, Título I",
-        country: "España",
-        description: "Derechos y deberes fundamentales reconocidos en la Constitución de 1978.",
-      },
+      { name: "Declaración Universal de Derechos Humanos, Artículo 25", country: "Internacional", description: "Establece derechos amplios a un nivel de vida adecuado que abarca protecciones relacionadas." },
+      { name: "Carta de los Derechos Fundamentales de la UE", country: "UE", description: "Marco integral de protección de derechos fundamentales en los Estados miembros." },
+      { name: "Constitución Española, Título I", country: "España", description: "Derechos y deberes fundamentales reconocidos en la Constitución de 1978." },
     ],
     objectives: [
       "Establecer protección legal para este derecho fundamental",
@@ -126,13 +111,14 @@ export async function POST(request: NextRequest) {
       ? `\n\nNOTE: This content has been pre-flagged for: ${preScreen.flags.map((f) => f.reason).join("; ")}. Apply extra scrutiny in your assessment.`
       : ""
 
-    const apiKey = process.env.ANTHROPIC_API_KEY
+    // ─── Step 3: Try modular AI provider system ─────────────────────
+    initAI()
+    const provider = aiRegistry.getBestAvailable()
 
-    // If no API key, return mock response with pre-screen data
-    if (!apiKey) {
+    // If no provider available, return mock response
+    if (!provider) {
       await new Promise((resolve) => setTimeout(resolve, 1500))
       const mockResult = generateMockResponse(idea, jurisdictionInput)
-      // Merge pre-screen flags into mock result
       if (preScreen.status === "FLAGGED") {
         mockResult.status = "FLAGGED" as const
         mockResult.flags = preScreen.flags
@@ -143,88 +129,80 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(mockResult)
     }
 
-    // ─── Step 3: Build AI system prompt from constitution ────────────
+    // ─── Step 4: Build AI system prompt and call provider ────────────
     const systemPrompt = buildAISystemPrompt(selectedCountry)
 
-    // ─── Step 4: Call Claude API ─────────────────────────────────────
-    const response = await fetch(ANTHROPIC_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 4096,
-        system: systemPrompt,
-        messages: [
-          {
-            role: "user",
-            content: `Idea del ciudadano: "${idea}"\nPaís: España\nÁmbito: ${jurisdictionInput.scope}${jurisdictionInput.comunidadAutonoma ? `\nComunidad Autónoma: ${jurisdictionInput.comunidadAutonoma}` : ""}${preScreenWarning}\n\nGenera la propuesta legislativa completa como JSON.`,
-          },
-        ],
-      }),
-    })
+    const scope = jurisdictionInput.scope
+    const userPrompt = `Idea del ciudadano: "${idea}"\nPaís: España\nÁmbito: ${scope}${jurisdictionInput.comunidadAutonoma ? `\nComunidad Autónoma: ${jurisdictionInput.comunidadAutonoma}` : ""}${preScreenWarning}\n\nGenera la propuesta legislativa completa como JSON.`
 
-    if (!response.ok) {
-      const errorText = await response.text()
-      console.error("Anthropic API error:", response.status, errorText)
-      const mockResult = generateMockResponse(idea, jurisdictionInput)
-      return NextResponse.json(mockResult)
-    }
-
-    const data = await response.json()
-    const content = data.content?.[0]?.text
-
-    if (!content) {
-      console.error("No content in Anthropic response:", data)
-      const mockResult = generateMockResponse(idea, jurisdictionInput)
-      return NextResponse.json(mockResult)
-    }
-
-    // ─── Step 5: Parse AI response and apply moderation ──────────────
     try {
-      const cleanContent = content
+      const aiResponse = await provider.complete(
+        [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        { maxTokens: 4096, temperature: 0.3, jsonMode: provider.id === "openai" || provider.id === "gemini" },
+      )
+
+      const cleanContent = aiResponse.text
         .replace(/^```json\s*/i, "")
         .replace(/^```\s*/i, "")
         .replace(/\s*```$/i, "")
         .trim()
+
       const result = JSON.parse(cleanContent)
 
-      // Parse moderation fields from AI response
-      const moderation = parseAIModerationResult({
-        status: result.status || "APPROVED",
-        flags: result.flags,
-        labels: result.labels,
-        rejectionReason: result.rejectionReason,
-      })
-
-      // If AI blocked it, return 422
-      if (moderation.status === "BLOCKED") {
+      // Check if AI blocked it
+      if (result.status === "BLOCKED") {
         return NextResponse.json({
           status: "BLOCKED",
-          flags: moderation.flags,
-          labels: moderation.labels,
-          authorMessage: moderation.authorMessage,
+          flags: result.flags || [],
+          labels: result.labels || [],
+          authorMessage: result.authorMessage || "Contenido bloqueado por la IA.",
           constitutionalCompatibility: result.constitutionalCompatibility || 0,
           humanRightsAssessment: result.humanRightsAssessment || "Content blocked by AI moderation.",
           vulnerablePopulationsImpact: result.vulnerablePopulationsImpact || null,
         }, { status: 422 })
       }
 
-      // Merge moderation data into result
+      // Merge pre-screen flags
+      const mergedFlags = [...(preScreen.flags || []), ...(result.flags || [])]
+      const mergedStatus = mergedFlags.some((f) => f.severity === "CRITICAL") ? "BLOCKED"
+        : mergedFlags.some((f) => f.severity === "HIGH") ? "FLAGGED"
+        : (result.status || "APPROVED")
+
       return NextResponse.json({
         ...result,
-        status: moderation.status,
-        flags: moderation.flags,
-        labels: moderation.labels,
-        requiresHumanReview: moderation.requiresHumanReview,
-        authorMessage: moderation.authorMessage,
+        status: mergedStatus,
+        flags: mergedFlags,
+        labels: result.labels || [],
+        provider: aiResponse.provider,
+        model: aiResponse.model,
+        latencyMs: aiResponse.latencyMs,
       })
-    } catch (parseError) {
-      console.error("Failed to parse Claude response as JSON:", parseError)
-      console.error("Raw content:", content)
+    } catch (aiError) {
+      console.error(`AI provider error (${provider.id}):`, aiError)
+
+      // Try fallback providers
+      const fallbacks = aiRegistry.getAvailable().filter((p) => p.id !== provider.id)
+      for (const fallback of fallbacks) {
+        try {
+          const aiResponse = await fallback.complete(
+            [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: userPrompt },
+            ],
+            { maxTokens: 4096, temperature: 0.3 },
+          )
+          const cleanContent = aiResponse.text.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim()
+          const result = JSON.parse(cleanContent)
+          return NextResponse.json({ ...result, provider: aiResponse.provider, model: aiResponse.model, latencyMs: aiResponse.latencyMs })
+        } catch (fbErr) {
+          console.error(`Fallback provider error (${fallback.id}):`, fbErr)
+        }
+      }
+
+      // All providers failed — return mock
       const mockResult = generateMockResponse(idea, jurisdictionInput)
       return NextResponse.json(mockResult)
     }

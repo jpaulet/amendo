@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
+import { reviewContent } from "@/lib/ai/index"
+import { getSessionUser } from "@/lib/session"
 
 // Mock signals for when DB is not configured
 const MOCK_SIGNALS = [
@@ -50,7 +52,7 @@ export async function GET(request: NextRequest) {
 
 // POST /api/signals — Create a new signal
 export async function POST(request: NextRequest) {
-  const userId = request.headers.get("x-user-id")
+  const userId = (await getSessionUser())?.id ?? null
   if (!userId) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 })
   }
@@ -62,9 +64,28 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Signal must be 1-280 characters" }, { status: 400 })
   }
 
+  // Run AI content review on signal
+  const review = await reviewContent({
+    description: text,
+    contentType: "signal",
+  })
+
+  if (review.status === "BLOCKED") {
+    return NextResponse.json({
+      error: "Señal bloqueada por la revisión de contenido",
+      review: {
+        status: review.status,
+        flags: review.flags,
+        suggestions: review.suggestions,
+        summary: review.summary,
+      },
+    }, { status: 422 })
+  }
+
   if (!process.env.DATABASE_URL) {
     return NextResponse.json({
-      signal: { id: "mock-new", text, category, supports: 0, status: "ACTIVE", createdAt: new Date().toISOString() },
+      signal: { id: "mock-new", text, category, supports: 0, status: review.status === "FLAGGED" ? "FLAGGED" : "ACTIVE", createdAt: new Date().toISOString() },
+      review: { status: review.status, score: review.score, flags: review.flags, suggestions: review.suggestions, provider: review.provider, latencyMs: review.latencyMs },
     })
   }
 
@@ -78,5 +99,8 @@ export async function POST(request: NextRequest) {
     },
   })
 
-  return NextResponse.json({ signal }, { status: 201 })
+  return NextResponse.json({
+    signal,
+    review: { status: review.status, score: review.score, flags: review.flags, suggestions: review.suggestions, provider: review.provider, latencyMs: review.latencyMs },
+  }, { status: 201 })
 }

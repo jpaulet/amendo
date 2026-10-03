@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getSessionUser } from "@/lib/session"
 
 // GET /api/achievements — Get all achievements + user progress
 export async function GET(request: NextRequest) {
-  const userId = request.headers.get("x-user-id")
+  const userId = (await getSessionUser())?.id ?? null
 
   if (!process.env.DATABASE_URL) {
     // Return mock achievements

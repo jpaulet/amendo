@@ -12,7 +12,10 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "db:generate": "prisma generate",
-    "db:reset": "prisma migrate reset"
+    "db:reset": "prisma migrate reset",
+    "test:vocdoni": "node --env-file=.env.local --import tsx --test test/vocdoni/*.test.ts",
+    "test": "npm run test:vocdoni",
+    "test:e2e": "node --env-file=.env.local --import tsx test/e2e-journey.ts"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
@@ -36,12 +39,16 @@
     "@radix-ui/react-toast": "1.2.4",
     "@radix-ui/react-toggle": "1.1.1",
     "@radix-ui/react-tooltip": "1.1.6",
+    "@vocdoni/api-client": "^1.2.1",
+    "@vocdoni/api-types": "^1.2.0",
+    "@vocdoni/api-voting": "^1.0.1",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^11.0.0",
     "lucide-react": "^0.454.0",
     "next": "14.2.35",
+    "next-auth": "^4.24.15",
     "next-themes": "^0.4.6",
     "nodemailer": "^8.0.2",
     "react": "^19",

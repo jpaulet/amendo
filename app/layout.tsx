@@ -5,6 +5,7 @@ import { Inter, Outfit } from "next/font/google"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Navigation } from "@/components/navigation"
 import { Footer } from "@/components/footer"
+import { NextAuthProvider } from "@/components/session-provider"
 import { AuthProvider } from "@/components/auth-provider"
 import { AppProvider } from "@/components/app-provider"
 import { AdminProvider } from "@/components/admin-provider"
@@ -49,7 +50,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${outfit.variable}`}>
       <body className="font-sans antialiased">
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+        <NextAuthProvider>
+          <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <I18nProvider>
             <AdminProvider>
               <AppProvider>
@@ -63,6 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </AdminProvider>
           </I18nProvider>
         </ThemeProvider>
+        </NextAuthProvider>
       </body>
     </html>
   )

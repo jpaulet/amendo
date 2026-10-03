@@ -22,10 +22,10 @@ export function Navigation() {
   const [isOpen, setIsOpen] = useState(false)
   const { t } = useI18n()
   const { user, logout } = useAuth()
-  const { adminBarVisible } = useAdmin()
+  const { enabled: demoEnabled, adminBarVisible } = useAdmin()
 
   return (
-    <nav className="fixed w-full glass z-50 border-b border-border/50" style={{ top: adminBarVisible ? "20px" : "0" }}>
+    <nav className="fixed w-full glass z-50 border-b border-border/50" style={{ top: demoEnabled && adminBarVisible ? "20px" : "0" }}>
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo — goes home */}

@@ -1,10 +1,10 @@
 // ═══════════════════════════════════════════════════════════════════════
 // DEMOCRACY PROJECT — Content Moderation Check API
-// Pre-screens content before submission using keyword + AI moderation
+// Full pipeline: regex pre-screen + AI deep review
 // ═══════════════════════════════════════════════════════════════════════
 
 import { NextRequest, NextResponse } from "next/server"
-import { preScreenContent } from "@/lib/content-moderation"
+import { reviewContent } from "@/lib/ai/index"
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,33 +13,41 @@ export async function POST(request: NextRequest) {
 
     if (!text || typeof text !== "string") {
       return NextResponse.json(
-        { error: "Missing or invalid 'text' field" },
+        { error: "Falta el campo 'text' o no es válido" },
         { status: 400 }
       )
     }
 
-    if (!contentType || !["signal", "proposal", "comment"].includes(contentType)) {
+    const validTypes = ["signal", "proposal", "comment", "idea", "borrador", "propuesta"]
+    if (!contentType || !validTypes.includes(contentType)) {
       return NextResponse.json(
-        { error: "Invalid 'contentType'. Must be: signal, proposal, or comment" },
+        { error: `Campo 'contentType' no válido. Debe ser: ${validTypes.join(", ")}` },
         { status: 400 }
       )
     }
 
-    // Run pre-screen (fast, local, no API call)
-    const result = preScreenContent(text)
+    // Run full review pipeline (regex + AI)
+    const result = await reviewContent({
+      description: text,
+      contentType,
+    })
 
     return NextResponse.json({
       status: result.status,
+      passed: result.passed,
+      score: result.score,
+      qualityScore: result.qualityScore,
       flags: result.flags,
-      labels: result.labels,
-      confidence: result.confidence,
-      requiresHumanReview: result.requiresHumanReview,
-      authorMessage: result.authorMessage,
+      suggestions: result.suggestions,
+      summary: result.summary,
+      provider: result.provider,
+      model: result.model,
+      latencyMs: result.latencyMs,
     })
   } catch (error) {
     console.error("Moderation check error:", error)
     return NextResponse.json(
-      { error: "Moderation check failed" },
+      { error: "Error en la verificación de moderación" },
       { status: 500 }
     )
   }

@@ -512,3 +512,107 @@
   opacity: 1;
   transform: translateY(0);
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   Brand themes
+   ═══════════════════════════════════════════════════════════════════
+   Three visual identities over one palette, selected with
+   <html data-theme="…"> by the demo toolbar. They deliberately change only
+   shape, weight and typography — never the colour tokens — so switching
+   cannot break contrast or the light/dark pairing.
+
+   Specs come from DESIGN/05-THEME-VARIATIONS.md.
+
+   Civitas is the default and needs no block: it is what :root already
+   defines (soft radii, layered blue-tinted shadows). */
+
+/* ── Swiss: flat, sharp, borders instead of shadows ── */
+[data-theme="swiss"] {
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --card-shadow: none;
+  --card-border: var(--border);
+}
+[data-theme="swiss"] *,
+[data-theme="swiss"] *::before,
+[data-theme="swiss"] *::after {
+  border-radius: 0 !important;
+}
+[data-theme="swiss"] .illustration-placeholder,
+[data-theme="swiss"] .brand-illustration {
+  border-radius: 0;
+}
+/* Depth comes from a hairline, not a blur. */
+[data-theme="swiss"] [class*="shadow"] {
+  box-shadow: none !important;
+  border: 1px solid var(--border);
+}
+
+/* ── Brutalist: heavy borders, hard offset shadows, monospace ── */
+[data-theme="brutalist"] {
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+}
+[data-theme="brutalist"] *,
+[data-theme="brutalist"] *::before,
+[data-theme="brutalist"] *::after {
+  border-radius: 0 !important;
+}
+[data-theme="brutalist"] body {
+  /* --font-mono is the variable this stylesheet actually defines. Referencing
+     an undefined custom property with no inline fallback makes the whole
+     declaration invalid at computed-value time, so it is silently dropped —
+     which is exactly what happened to the first version of this rule. */
+  font-family: var(--font-mono);
+}
+[data-theme="brutalist"] h1,
+[data-theme="brutalist"] h2,
+[data-theme="brutalist"] h3 {
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+/* No blur: a hard 4px/4px offset, the way a rubber stamp casts. */
+[data-theme="brutalist"] [class*="shadow"],
+[data-theme="brutalist"] .brand-illustration {
+  box-shadow: 4px 4px 0 0 var(--foreground) !important;
+  border: 2px solid var(--foreground);
+}
+[data-theme="brutalist"] button,
+[data-theme="brutalist"] .badge {
+  border: 2px solid var(--foreground);
+}
+
+/* ── Brand illustrations ──────────────────────────────────────────────
+   The frame around components/illustrations.tsx. Replaces the grey
+   "illustration-placeholder" boxes that used to stand in for artwork. */
+.brand-illustration {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--muted) 0%, oklch(0.97 0.008 260) 100%);
+}
+.dark .brand-illustration {
+  background: linear-gradient(135deg, oklch(0.17 0.015 260) 0%, oklch(0.14 0.02 265) 100%);
+}
+.brand-illustration svg {
+  display: block;
+  padding: 6%;
+}
+.brand-illustration-card {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+.brand-illustration-card svg {
+  padding: 4%;
+}

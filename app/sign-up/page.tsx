@@ -7,27 +7,43 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Shield, Mail, Lock, User, Github, Chrome, CheckCircle2 } from "lucide-react"
+import { Shield, Mail, Lock, User, CheckCircle2 } from "lucide-react"
 import { useI18n } from "@/lib/i18n/provider"
-import { useAuth } from "@/components/auth-provider"
 
 export default function SignUpPage() {
   const { t } = useI18n()
-  const { login } = useAuth()
   const router = useRouter()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    setTimeout(() => {
-      login(email, password)
+    setError(null)
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.error ?? "We could not create your account. Please try again.")
+        return
+      }
+      // The account exists but cannot sign in until the emailed link is
+      // clicked, so send people to that instruction rather than to a
+      // dashboard they would immediately be bounced out of.
+      setDone(true)
+    } catch {
+      setError("We could not reach the server. Check your connection and try again.")
+    } finally {
       setLoading(false)
-      router.push("/dashboard")
-    }, 800)
+    }
   }
 
   return (
@@ -52,6 +68,28 @@ export default function SignUpPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {done ? (
+              <div className="space-y-4 text-center">
+                <CheckCircle2 className="mx-auto h-10 w-10 text-brand-green" />
+                <p className="font-heading text-lg font-semibold">Check your inbox</p>
+                <p className="text-sm text-muted-foreground">
+                  We sent a verification link to <span className="font-medium text-foreground">{email}</span>.
+                  Click it to activate your account, then sign in.
+                </p>
+                <Button asChild variant="outline" className="w-full">
+                  <Link href="/sign-in">Go to sign in</Link>
+                </Button>
+              </div>
+            ) : (
+            <>
+            {error && (
+              <p
+                role="alert"
+                className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
@@ -109,25 +147,8 @@ export default function SignUpPage() {
               </Button>
             </form>
 
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Button variant="outline" className="w-full">
-                <Github className="h-4 w-4 mr-2" />
-                GitHub
-              </Button>
-              <Button variant="outline" className="w-full">
-                <Chrome className="h-4 w-4 mr-2" />
-                Google
-              </Button>
-            </div>
+            </>
+            )}
 
             {/* Benefits */}
             <div className="mt-6 space-y-2">

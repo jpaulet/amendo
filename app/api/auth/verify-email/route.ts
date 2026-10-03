@@ -9,8 +9,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Verification token is required" }, { status: 400 })
     }
 
+    // Previously this returned "Email verified successfully" without touching
+    // any account — a verification page that lies about verifying.
     if (!process.env.DATABASE_URL) {
-      return NextResponse.json({ message: "Email verified successfully" })
+      return NextResponse.json(
+        { error: "Verification is temporarily unavailable. Please try again shortly." },
+        { status: 503 },
+      )
     }
 
     const { default: prisma } = await import("@/lib/prisma")
@@ -38,6 +43,17 @@ export async function POST(request: NextRequest) {
 
     // Delete used token
     await prisma.verificationToken.delete({ where: { token } })
+
+    // MEMBER -> CITIZEN. This rung was previously unreachable: nothing in the
+    // codebase ever moved a user off the tier set at signup.
+    try {
+      const { promoteToCitizen } = await import("@/lib/identity/service")
+      const user = await prisma.user.findUnique({ where: { email: verificationToken.identifier } })
+      if (user) await promoteToCitizen(user.id)
+    } catch (err) {
+      // A failed promotion must not undo a successful verification.
+      console.error("[VerifyEmail] tier promotion failed:", err)
+    }
 
     // Send welcome email
     try {

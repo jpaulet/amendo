@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getSessionUser } from "@/lib/session"
 
 // GET /api/bookmarks — Get user bookmarks
 export async function GET(request: NextRequest) {
-  const userId = request.headers.get("x-user-id")
+  const userId = (await getSessionUser())?.id ?? null
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
 
 // POST /api/bookmarks — Toggle bookmark
 export async function POST(request: NextRequest) {
-  const userId = request.headers.get("x-user-id")
+  const userId = (await getSessionUser())?.id ?? null
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }

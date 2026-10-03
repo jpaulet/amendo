@@ -104,7 +104,7 @@ const translations: Record<Locale, TranslationKeys> = {
     "jurisdiction.autonomica": "Comunidad Autónoma",
     "jurisdiction.nacional": "Nacional (España)",
     "jurisdiction.label": "Ámbito legislativo",
-    "footer.tagline": "Votación digital segura con plenas garantías legales. La plataforma de código abierto para la innovación democrática.",
+    "footer.tagline": "GitHub para las leyes. Wikipedia para la democracia. Una plataforma de código abierto para la innovación democrática.",
     "footer.copyright": "Democracy Project. Plataforma de código abierto para la innovación democrática.",
   },
   ca: {
@@ -146,7 +146,7 @@ const translations: Record<Locale, TranslationKeys> = {
     "jurisdiction.autonomica": "Comunitat Autònoma",
     "jurisdiction.nacional": "Nacional (Espanya)",
     "jurisdiction.label": "Àmbit legislatiu",
-    "footer.tagline": "Votació digital segura amb plenes garanties legals. La plataforma de codi obert per a la innovació democràtica.",
+    "footer.tagline": "GitHub per a les lleis. Viquipèdia per a la democràcia. Una plataforma de codi obert per a la innovació democràtica.",
     "footer.copyright": "Democracy Project. Plataforma de codi obert per a la innovació democràtica.",
   },
   gl: {
@@ -188,7 +188,7 @@ const translations: Record<Locale, TranslationKeys> = {
     "jurisdiction.autonomica": "Comunidade Autónoma",
     "jurisdiction.nacional": "Nacional (España)",
     "jurisdiction.label": "Ámbito lexislativo",
-    "footer.tagline": "Votación dixital segura con plenas garantías legais. A plataforma de código aberto para a innovación democrática.",
+    "footer.tagline": "GitHub para as leis. Wikipedia para a democracia. Unha plataforma de código aberto para a innovación democrática.",
     "footer.copyright": "Democracy Project. Plataforma de código aberto para a innovación democrática.",
   },
   eu: {
@@ -230,7 +230,7 @@ const translations: Record<Locale, TranslationKeys> = {
     "jurisdiction.autonomica": "Autonomia Erkidegoa",
     "jurisdiction.nacional": "Nazionala (Espainia)",
     "jurisdiction.label": "Legegintzaren eremua",
-    "footer.tagline": "Bozketa digital segurua lege-berme osoekin. Kode irekiko plataforma berrikuntza demokratikorako.",
+    "footer.tagline": "GitHub legeentzat. Wikipedia demokraziarentzat. Kode irekiko plataforma berrikuntza demokratikorako.",
     "footer.copyright": "Democracy Project. Kode irekiko plataforma berrikuntza demokratikorako.",
   },
 }

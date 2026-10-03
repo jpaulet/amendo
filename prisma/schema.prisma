@@ -13,12 +13,14 @@ datasource db {
 
 // ─── Enums ───────────────────────────────────────────────────────
 
+// Tiers gate CAPABILITIES, never vote weight.
+// 1 person = 1 vote is non-negotiable — see docs/VOCDONI.md.
 enum VerificationTier {
-  VISITOR  // L0 — anonymous browsing, no vote
-  MEMBER   // L1 — email verified, 1x vote
-  CITIZEN  // L2 — 2FA enabled, 2x vote
-  VERIFIED // L3 — government eID, 3x vote
-  EXPERT   // L4 — credential verified, 3x vote + expert badge
+  VISITOR  // L0 — anonymous browsing; cannot vote
+  MEMBER   // L1 — email verified; may signal, comment, upvote
+  CITIZEN  // L2 — 2FA enabled; may author proposals
+  VERIFIED // L3 — government eID; may cast binding seasonal votes (census-eligible)
+  EXPERT   // L4 — credential verified; census-eligible + expert badge
 }
 
 enum ProposalCategory {
@@ -32,6 +34,15 @@ enum ProposalCategory {
   JUSTICE
   LABOR_RIGHTS
   IMMIGRATION
+}
+
+/// The citizen-facing lifecycle a proposal climbs. Mirrors ProposalStage in
+/// lib/proposal-lifecycle.ts, which owns the advancement thresholds.
+enum ProposalStage {
+  IDEA
+  BORRADOR
+  PROPUESTA
+  APROBADA
 }
 
 enum ProposalStatus {
@@ -159,6 +170,8 @@ model User {
 
   // Verification tiers: VISITOR (L0), MEMBER (L1), CITIZEN (L2), VERIFIED (L3), EXPERT (L4)
   tier      VerificationTier @default(MEMBER)
+  /// DEPRECATED — always 1. Retained only so historical rows keep their column.
+  /// Vote weight is never derived from tier: 1 person = 1 vote.
   votePower Int              @default(1)
 
   // Admin & moderation
@@ -209,6 +222,10 @@ model User {
   aiGenerations    AiGeneration[]
   signals          Signal[]
   signalSupports   SignalSupport[]
+  vocdoniBallots   VocdoniBallot[]
+  vocdoniMember    VocdoniCensusMember?
+  vocdoniSessions  VocdoniVoteSession[]
+  identityVerifications IdentityVerification[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -360,6 +377,16 @@ model Proposal {
   country       String           @default("ES") @db.VarChar(3)
   status        ProposalStatus   @default(ACTIVE)
 
+  /// Where the proposal sits in the Idea -> Borrador -> Propuesta -> Aprobada
+  /// lifecycle. Distinct from `status`, which is a moderation/outcome state.
+  stage          ProposalStage @default(IDEA)
+  /// When it entered its current stage. `checkAdvancement` needs the dwell time.
+  stageChangedAt DateTime      @default(now())
+  /// AI-evaluated quality, 0-100. Null until a review has run.
+  qualityScore   Int?
+  /// Moderation labels from the content review.
+  labels         String[]
+
   // Voting
   upvotes   Int @default(0)
   downvotes Int @default(0)
@@ -384,12 +411,14 @@ model Proposal {
   versions       ProposalVersion[]
   reports        Report[]         @relation("ReportedProposal")
   originSignal   Signal?          @relation("SignalToProposal")
+  vocdoniElection VocdoniElection?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([category])
   @@index([status])
+  @@index([stage])
   @@index([createdAt])
   @@index([upvotes])
   @@map("proposals")
@@ -400,7 +429,7 @@ model Proposal {
 model Vote {
   id       String   @id @default(cuid())
   voteType VoteType
-  weight   Int      @default(1) // Based on user tier
+  weight   Int      @default(1) // ALWAYS 1 — 1 person = 1 vote, never tier-derived
   voteHash String?  // Blockchain vote hash for verification
 
   userId     String
@@ -759,4 +788,206 @@ model AiGeneration {
 
   @@index([userId, createdAt])
   @@map("ai_generations")
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// VOCDONI — verifiable voting layer
+// ═══════════════════════════════════════════════════════════════════
+// Mirrors the state held by the Vocdoni SaaS API so the platform can
+// render ballots, enforce one-vote-per-person and surface on-chain
+// receipts without a round-trip on every read.
+//
+// `mode` records how a row was produced: LIVE rows are backed by a real
+// Vocdoni process, SIMULATED rows by the built-in fallback used when no
+// credentials are configured. The two never mix within an election.
+
+enum VocdoniMode {
+  LIVE
+  SIMULATED
+}
+
+enum VocdoniElectionStatus {
+  DRAFT      // created in the SaaS API, not yet on-chain
+  PUBLISHING // publish job enqueued
+  UPCOMING   // published on-chain, voting window not open yet
+  READY      // published, accepting votes
+  PAUSED
+  ENDED
+  CANCELED
+  FAILED
+}
+
+enum VocdoniBallotStatus {
+  PENDING   // built, not yet relayed
+  RELAYED   // relayed, job id known, awaiting nullifier
+  CONFIRMED // nullifier obtained — voter has an on-chain receipt
+  FAILED
+}
+
+/// One voting process per proposal.
+model VocdoniElection {
+  id   String      @id @default(cuid())
+  mode VocdoniMode @default(SIMULATED)
+
+  proposalId String   @unique
+  proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  /// SaaS process id (24-hex Mongo ObjectID). Also mirrored onto
+  /// Proposal.vocdoniProcessId for the existing read paths.
+  processId String @unique
+  /// Question id within the process (each question is its own on-chain election).
+  questionId String?
+  /// On-chain (Vochain) election id, 64-hex — the id a vote signs against.
+  upstreamId String?
+  /// Vochain chain id this process's votes must sign against. Read from the
+  /// process itself, never from /info: a process published before a chain
+  /// migration keeps its older chain id.
+  chainId String?
+  /// SaaS census id backing this process.
+  censusId   String?
+  censusSize Int     @default(0)
+
+  status       VocdoniElectionStatus @default(DRAFT)
+  publishJobId String?
+  lastError    String?               @db.Text
+
+  startDate DateTime
+  endDate   DateTime
+
+  /// Cached tally, refreshed from elections.getResults().
+  resultsJson     Json?
+  resultsSyncedAt DateTime?
+
+  ballots VocdoniBallot[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([mode])
+  @@map("vocdoni_elections")
+}
+
+/// A cast ballot. The choice is stored ONLY for simulated elections; for
+/// live elections the ballot is on-chain and secret, and this row holds
+/// nothing but the receipt (nullifier) plus relay bookkeeping.
+model VocdoniBallot {
+  id String @id @default(cuid())
+
+  electionId String
+  election   VocdoniElection @relation(fields: [electionId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Simulated elections only. NULL on live elections — the ballot is secret.
+  choice Int?
+
+  /// On-chain vote nullifier: the voter's public, verifiable receipt.
+  nullifier String? @unique
+  jobId     String?
+
+  status VocdoniBallotStatus @default(PENDING)
+  error  String?             @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// Hard database guarantee of 1 person = 1 vote.
+  @@unique([electionId, userId])
+  @@index([electionId])
+  @@map("vocdoni_ballots")
+}
+
+/// Maps a platform user to their Vocdoni organization member record.
+/// Only VERIFIED/EXPERT users are ever synced — see lib/vocdoni/census.ts.
+model VocdoniCensusMember {
+  id String @id @default(cuid())
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Vocdoni org member id, returned by organizations.addMembers().
+  memberId String
+  /// Stable per-user member number used as the CSP auth field.
+  memberNumber String @unique
+
+  syncedAt DateTime @default(now())
+
+  @@map("vocdoni_census_members")
+}
+
+/// Short-lived CSP auth session bridging the two-step OTP flow.
+/// The authToken never leaves the server.
+model VocdoniVoteSession {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  processId String
+  authToken String
+  verified  Boolean @default(false)
+
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([userId, processId])
+  @@index([expiresAt])
+  @@map("vocdoni_vote_sessions")
+}
+
+
+// ═══════════════════════════════════════════════════════════════════
+// Identity verification
+// ═══════════════════════════════════════════════════════════════════
+// The write path that lets a citizen reach VERIFIED, which is the tier the
+// binding-vote census is drawn from. Without this the census is empty by
+// construction and no binding vote can ever happen.
+//
+// The raw identity document is NEVER stored. Only a salted hash of its
+// reference is kept, so the same human cannot hold two verified accounts.
+
+enum IdentityVerificationStatus {
+  PENDING   // submitted, awaiting review
+  APPROVED  // reviewed and accepted; the user's tier was raised
+  REJECTED  // reviewed and refused
+  WITHDRAWN // the citizen cancelled it before review
+}
+
+model IdentityVerification {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  status IdentityVerificationStatus @default(PENDING)
+
+  /// Which adapter produced this: "manual" today, an eID vendor later.
+  provider String @default("manual")
+
+  /// Document TYPE only (e.g. "DNI", "NIE", "passport"). Never the number.
+  documentType String
+
+  /// HMAC of the document reference, keyed on NEXTAUTH_SECRET. Used solely to
+  /// detect the same human registering twice. Not reversible to the document.
+  documentHash String
+
+  /// Free-text note from the citizen, shown to the reviewer.
+  note String? @db.Text
+
+  /// Set when a reviewer acts. `reviewedBy` is an admin's user id.
+  reviewedAt     DateTime?
+  reviewedBy     String?
+  /// Reason shown to the citizen on rejection.
+  rejectionReason String?  @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// A citizen may only have one verification in flight at a time. Enforced in
+  /// the service by refusing to open a second while one is PENDING.
+  @@index([userId])
+  @@index([status])
+  @@map("identity_verifications")
 }
