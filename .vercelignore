@@ -7,3 +7,7 @@ node_modules
 coverage
 test
 tsconfig.tsbuildinfo
+.claude
+.playwright-mcp
+*.tar.gz
+docs/screenshots
