@@ -11,7 +11,7 @@ const transporter = nodemailer.createTransport({
   },
 })
 
-const FROM = process.env.MAIL_FROM || 'Democracy Project <noreply@democracyproject.org>'
+const FROM = process.env.MAIL_FROM || 'Amendo <noreply@democracyproject.org>'
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'
 
 // Email templates
@@ -20,11 +20,11 @@ export async function sendVerificationEmail(to: string, token: string, name?: st
   await sendMail({
     to,
     template: "verification",
-    subject: 'Verify your email — Democracy Project',
+    subject: 'Verify your email — Amendo',
     html: emailTemplate({
       title: 'Verify your email',
       greeting: name ? `Hi ${name},` : 'Hi,',
-      body: `Welcome to Democracy Project. Please verify your email address to start participating in the democratic process.`,
+      body: `Welcome to Amendo. Please verify your email address to start participating in the democratic process.`,
       ctaText: 'Verify Email',
       ctaUrl: url,
       footer: 'If you didn\'t create an account, you can safely ignore this email.',
@@ -37,7 +37,7 @@ export async function sendPasswordResetEmail(to: string, token: string, name?: s
   await sendMail({
     to,
     template: "password-reset",
-    subject: 'Reset your password — Democracy Project',
+    subject: 'Reset your password — Amendo',
     html: emailTemplate({
       title: 'Reset your password',
       greeting: name ? `Hi ${name},` : 'Hi,',
@@ -53,14 +53,14 @@ export async function sendWelcomeEmail(to: string, name: string) {
   await sendMail({
     to,
     template: "welcome",
-    subject: 'Welcome to Democracy Project',
+    subject: 'Welcome to Amendo',
     html: emailTemplate({
-      title: 'Welcome to Democracy Project',
+      title: 'Welcome to Amendo',
       greeting: `Hi ${name},`,
       body: 'Your account is verified and ready. You can now propose constitutional amendments, join discussions, and vote on the laws that shape your life.\n\nEvery voice matters. Every vote counts equally.',
       ctaText: 'Start Participating',
       ctaUrl: `${BASE_URL}/proposals`,
-      footer: 'You\'re receiving this because you signed up for Democracy Project.',
+      footer: 'You\'re receiving this because you signed up for Amendo.',
     }),
   })
 }
@@ -229,7 +229,7 @@ function emailTemplate({ title, greeting, body, ctaText, ctaUrl, footer }: {
 <!-- Header -->
 <tr><td style="background:#18181b;padding:24px 32px">
 <table width="100%"><tr>
-<td><span style="color:#ffffff;font-weight:700;font-size:16px">Democracy Project</span></td>
+<td><span style="color:#ffffff;font-weight:700;font-size:16px">Amendo</span></td>
 <td align="right"><span style="color:#a1a1aa;font-size:11px;font-family:monospace;text-transform:uppercase;letter-spacing:0.1em">${title}</span></td>
 </tr></table>
 </td></tr>

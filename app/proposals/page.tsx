@@ -5,7 +5,7 @@ import { ProposalCard } from "@/components/proposal-card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { categories } from "@/lib/categories"
+import { categories, categoryLabel } from "@/lib/categories"
 import { useI18n } from "@/lib/i18n/provider"
 import { useAuthGate } from "@/components/auth-gate"
 import { STAGES, STAGE_ORDER, getCurrentSession, getSessionTimeLeft, type ProposalStage } from "@/lib/proposal-lifecycle"
@@ -116,6 +116,25 @@ const fallbackProposals: Proposal[] = [
   },
 ]
 
+// English copy of the demo set: same ids, stages and figures.
+const EN_TEXT: Record<string, [string, string, string?]> = {
+  "1": ["Universal Basic Income Amendment", "Establish a constitutional right to a basic income for every citizen, guaranteeing economic security and dignity."],
+  "2": ["Digital Privacy Protection Act", "Strengthen constitutional protection of digital privacy and data rights in the age of AI and surveillance."],
+  "8": ["Right to Internet Access", "Enshrine high-speed internet access as a constitutional right for every citizen, wherever they live.", "Digital Rights Organisation"],
+  "3": ["Constitutional Mandate for Climate Action", "Make government action on climate change a constitutional duty, with enforceable targets.", "Dr. Elena Martínez"],
+  "6": ["Workers' Right to a 4-Day Week", "A constitutional amendment guaranteeing a maximum 4-day working week for all workers.", "Labour Coalition"],
+  "7": ["Government AI Transparency Act", "Require full transparency and human oversight for any AI system used in government decisions.", "Technology Ethics Committee"],
+  "4": ["Healthcare as a Human Right Amendment", "Establish universal access to healthcare as a fundamental constitutional right for all citizens.", "Dr. María Santos"],
+  "5": ["Equal Education Funding Act", "Guarantee equitable funding for all public schools regardless of local tax revenue.", "Teachers' Union"],
+  "9": ["Rent Regulation in High-Pressure Areas", "Cap rent increases at inflation in municipalities where the average rent exceeds 30% of the median salary.", "Tenants' Collective"],
+  "10": ["Legal Protection for Corruption Whistleblowers", "Create a whistleblower statute protecting workers who report wrongdoing, with guaranteed anonymity.", "Transparency Spain"],
+  "11": ["Equal, Non-Transferable Paternity Leave", "Extend paternity leave to 24 weeks, matching maternity leave, non-transferable.", "Platform for Equality"],
+}
+const fallbackProposalsEn: Proposal[] = fallbackProposals.map((p) => {
+  const e = EN_TEXT[p.id]
+  return e ? { ...p, title: e[0], description: e[1], authorName: e[2] ?? p.authorName } : p
+})
+
 const STAGE_ICONS = {
   idea: Lightbulb,
   borrador: FileEdit,
@@ -124,7 +143,9 @@ const STAGE_ICONS = {
 }
 
 export default function ProposalsPage() {
-  const { t } = useI18n()
+  const { t, tx, locale } = useI18n()
+  const en = locale === "en"
+  const demo = en ? fallbackProposalsEn : fallbackProposals
   const { requireAuth, AuthDialog } = useAuthGate()
   const { user } = useAuth()
   const { isPopulated } = useAdmin()
@@ -132,7 +153,7 @@ export default function ProposalsPage() {
   const [sortMode, setSortMode] = useState<SortMode>("hot")
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
-  const [proposals, setProposals] = useState<Proposal[]>(isPopulated ? fallbackProposals : [])
+  const [proposals, setProposals] = useState<Proposal[]>(isPopulated ? demo : [])
   const [loading, setLoading] = useState(true)
 
   const session = getCurrentSession()
@@ -150,8 +171,8 @@ export default function ProposalsPage() {
   }
 
   useEffect(() => {
-    setProposals(isPopulated ? fallbackProposals : [])
-  }, [isPopulated])
+    setProposals(isPopulated ? demo : [])
+  }, [isPopulated, en])
 
   useEffect(() => {
     async function fetchProposals() {
@@ -209,23 +230,23 @@ export default function ProposalsPage() {
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <GitBranch className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Sesión legislativa activa</span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{tx("Sesión legislativa activa", "Active legislative session")}</span>
                 </div>
                 <h2 className="font-heading text-xl font-bold flex items-center gap-2">
-                  {session.name}
+                  {tx(session.name, session.name.replace("Sesión", "Session"))}
                   <Badge variant="outline" className={`font-mono text-[10px] ${sessionTime.phase === "voting" ? "text-red-500 border-red-300" : "text-emerald-500 border-emerald-300"}`}>
-                    {sessionTime.phase === "voting" ? "VOTACIÓN FINAL" : "ABIERTA"}
+                    {sessionTime.phase === "voting" ? tx("VOTACIÓN FINAL", "FINAL VOTE") : tx("ABIERTA", "OPEN")}
                   </Badge>
                 </h2>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Las propuestas aprobadas se incorporan al cierre de sesión. Ciclo de 4 meses.
+                  {tx("Las propuestas aprobadas se incorporan al cierre de sesión. Ciclo de 4 meses.", "Approved proposals are merged when the session closes. 4-month cycle.")}
                 </p>
               </div>
               <div className="flex items-center gap-4">
                 <div className="text-center">
                   <div className="flex items-center gap-1.5 text-sm font-bold">
                     <Timer className="h-4 w-4 text-amber-500" />
-                    <span className={sessionTime.phase === "voting" ? "text-red-500" : ""}>{sessionTime.label}</span>
+                    <span className={sessionTime.phase === "voting" ? "text-red-500" : ""}>{en ? (sessionTime.phase === "closed" ? "Session closed" : sessionTime.phase === "voting" ? `${sessionTime.days} days to final vote` : `${sessionTime.days} days left`) : sessionTime.label}</span>
                   </div>
                   <div className="text-[10px] text-muted-foreground font-mono mt-0.5">
                     {session.startDate.slice(0, 10)} → {session.endDate.slice(0, 10)}
@@ -240,13 +261,13 @@ export default function ProposalsPage() {
                 <div className="flex items-center gap-1.5 text-emerald-500 shrink-0">
                   <GitCommit className="h-3.5 w-3.5" />
                   <span className="font-semibold">main</span>
-                  <span className="text-muted-foreground">— legislación vigente</span>
+                  <span className="text-muted-foreground">— {tx("legislación vigente", "law in force")}</span>
                 </div>
                 <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />
                 <div className="flex items-center gap-1.5 text-blue-500 shrink-0">
                   <GitBranch className="h-3.5 w-3.5" />
                   <span className="font-semibold">session/{session.code}</span>
-                  <span className="text-muted-foreground">— {stageCounts.aprobada} aprobada{stageCounts.aprobada !== 1 ? "s" : ""} pendientes de merge</span>
+                  <span className="text-muted-foreground">— {en ? `${stageCounts.aprobada} approved, pending merge` : `${stageCounts.aprobada} aprobada${stageCounts.aprobada !== 1 ? "s" : ""} pendientes de merge`}</span>
                 </div>
                 {stageCounts.aprobada > 0 && (
                   <>
@@ -277,7 +298,7 @@ export default function ProposalsPage() {
                     )}
                     <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${config.bgColor} ${config.color} border ${config.borderColor}`}>
                       <Icon className="h-3.5 w-3.5" />
-                      <span>{config.label}</span>
+                      <span>{tx(config.label, config.labelEn)}</span>
                       <span className="font-mono font-bold ml-0.5">{count}</span>
                     </div>
                   </div>
@@ -291,14 +312,14 @@ export default function ProposalsPage() {
         <div className="flex items-start justify-between mb-6">
           <div>
             <h1 className="font-heading text-3xl md:text-4xl font-bold mb-2">{t("common.proposals")}</h1>
-            <p className="text-muted-foreground">Explora, vota y debate propuestas legislativas. Cada idea puede convertirse en ley.</p>
+            <p className="text-muted-foreground">{tx("Explora, debate y vota propuestas. Cada idea puede convertirse en un texto claro y bien argumentado.", "Explore, debate and vote on proposals. Any idea can become a clear, well-argued text.")}</p>
           </div>
           <Button
             className="bg-foreground text-background hover:bg-foreground/90 shrink-0 cursor-pointer"
             onClick={handleNewProposal}
           >
             <Plus className="h-4 w-4 mr-2" />
-            Nueva idea
+            {tx("Nueva idea", "New idea")}
           </Button>
         </div>
 
@@ -310,8 +331,8 @@ export default function ProposalsPage() {
                 <Award className="h-4 w-4" />
               </div>
               <div>
-                <div className="text-sm font-semibold">{userLevel.name}</div>
-                <div className="text-[10px] text-muted-foreground font-mono">Nivel {userLevel.level} — {user.xp} XP</div>
+                <div className="text-sm font-semibold">{en ? userLevel.nameEn ?? userLevel.name : userLevel.name}</div>
+                <div className="text-[10px] text-muted-foreground font-mono">{tx("Nivel", "Level")} {userLevel.level} — {user.xp} XP</div>
               </div>
             </div>
             {userProgress.next && (
@@ -320,12 +341,12 @@ export default function ProposalsPage() {
                   <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${userProgress.progress}%` }} />
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-0.5 font-mono">
-                  {userProgress.remaining} XP para {userProgress.next.name}
+                  {userProgress.remaining} XP {tx("para", "to")} {en ? userProgress.next.nameEn ?? userProgress.next.name : userProgress.next.name}
                 </div>
               </div>
             )}
             <div className="flex gap-1.5 flex-wrap">
-              {userLevel.privileges.slice(0, 2).map((p) => (
+              {(en ? userLevel.privilegesEn ?? userLevel.privileges : userLevel.privileges).slice(0, 2).map((p) => (
                 <Badge key={p} variant="outline" className="text-[10px]">{p}</Badge>
               ))}
             </div>
@@ -340,7 +361,7 @@ export default function ProposalsPage() {
             onClick={() => setActiveStage("all")}
             className="text-xs gap-1.5 shrink-0"
           >
-            Todas <span className="font-mono opacity-70">{stageCounts.all}</span>
+            {tx("Todas", "All")} <span className="font-mono opacity-70">{stageCounts.all}</span>
           </Button>
           {STAGE_ORDER.map((stageId) => {
             const config = STAGES[stageId]
@@ -354,7 +375,7 @@ export default function ProposalsPage() {
                 className={`text-xs gap-1.5 shrink-0 ${activeStage === stageId ? "" : config.color}`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                {config.label}
+                {tx(config.label, config.labelEn)}
                 <span className="font-mono opacity-70">{stageCounts[stageId]}</span>
               </Button>
             )
@@ -367,14 +388,14 @@ export default function ProposalsPage() {
             <div className="flex items-start gap-3">
               {(() => { const Icon = STAGE_ICONS[activeStage]; return <Icon className={`h-5 w-5 mt-0.5 ${STAGES[activeStage].color}`} /> })()}
               <div>
-                <h3 className={`font-semibold text-sm ${STAGES[activeStage].color}`}>{STAGES[activeStage].label}</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">{STAGES[activeStage].description}</p>
+                <h3 className={`font-semibold text-sm ${STAGES[activeStage].color}`}>{tx(STAGES[activeStage].label, STAGES[activeStage].labelEn)}</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">{tx(STAGES[activeStage].description, STAGES[activeStage].descriptionEn)}</p>
                 <div className="flex gap-3 mt-2 text-[10px] font-mono text-muted-foreground">
-                  <span>Min. votos: {STAGES[activeStage].minUpvotes}+</span>
-                  <span>Aprobación: ≥{STAGES[activeStage].minApproval}%</span>
-                  <span>Participantes: {STAGES[activeStage].minCommenters}+</span>
-                  <span>Calidad IA: ≥{STAGES[activeStage].minQualityScore}</span>
-                  {STAGES[activeStage].minDaysInStage > 0 && <span>Min. días: {STAGES[activeStage].minDaysInStage}</span>}
+                  <span>{tx("Min. votos", "Min. votes")}: {STAGES[activeStage].minUpvotes}+</span>
+                  <span>{tx("Aprobación", "Approval")}: ≥{STAGES[activeStage].minApproval}%</span>
+                  <span>{tx("Participantes", "Participants")}: {STAGES[activeStage].minCommenters}+</span>
+                  <span>{tx("Calidad IA", "AI quality")}: ≥{STAGES[activeStage].minQualityScore}</span>
+                  {STAGES[activeStage].minDaysInStage > 0 && <span>{tx("Min. días", "Min. days")}: {STAGES[activeStage].minDaysInStage}</span>}
                 </div>
               </div>
             </div>
@@ -395,11 +416,11 @@ export default function ProposalsPage() {
           </div>
           <div className="flex gap-1 bg-muted/50 rounded-lg p-1">
             {([
-              { mode: "hot" as SortMode, icon: TrendingUp, label: "Populares" },
-              { mode: "new" as SortMode, icon: Clock, label: "Recientes" },
-              { mode: "top" as SortMode, icon: Star, label: "Más votadas" },
-              { mode: "comments" as SortMode, icon: MessageCircle, label: "Comentadas" },
-              { mode: "views" as SortMode, icon: Eye, label: "Vistas" },
+              { mode: "hot" as SortMode, icon: TrendingUp, label: tx("Populares", "Popular") },
+              { mode: "new" as SortMode, icon: Clock, label: tx("Recientes", "Newest") },
+              { mode: "top" as SortMode, icon: Star, label: tx("Más votadas", "Most voted") },
+              { mode: "comments" as SortMode, icon: MessageCircle, label: tx("Comentadas", "Most discussed") },
+              { mode: "views" as SortMode, icon: Eye, label: tx("Vistas", "Most viewed") },
             ]).map(({ mode, icon: Icon, label }) => (
               <Button
                 key={mode}
@@ -421,7 +442,7 @@ export default function ProposalsPage() {
             className="cursor-pointer"
             onClick={() => setSelectedCategory(null)}
           >
-            Todas
+            {tx("Todas", "All")}
           </Badge>
           {categories.map((cat) => (
             <Badge
@@ -430,7 +451,7 @@ export default function ProposalsPage() {
               className="cursor-pointer"
               onClick={() => setSelectedCategory(selectedCategory === cat.id ? null : cat.id)}
             >
-              {cat.emoji} {cat.name}
+              {cat.emoji} {en ? cat.nameEn : cat.name}
             </Badge>
           ))}
         </div>
@@ -454,11 +475,11 @@ export default function ProposalsPage() {
         {!loading && filtered.length === 0 && (
           <div className="text-center py-16">
             <SlidersHorizontal className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="font-heading text-lg font-semibold mb-2">No se encontraron propuestas</h3>
-            <p className="text-muted-foreground mb-4">Intenta ajustar los filtros o la búsqueda.</p>
+            <h3 className="font-heading text-lg font-semibold mb-2">{tx("No se encontraron propuestas", "No proposals found")}</h3>
+            <p className="text-muted-foreground mb-4">{tx("Intenta ajustar los filtros o la búsqueda.", "Try adjusting the filters or your search.")}</p>
             {activeStage === "idea" && (
               <Button onClick={handleNewProposal} className="cursor-pointer">
-                <Plus className="h-4 w-4 mr-2" /> Crear la primera idea
+                <Plus className="h-4 w-4 mr-2" /> {tx("Crear la primera idea", "Create the first idea")}
               </Button>
             )}
           </div>
@@ -466,10 +487,9 @@ export default function ProposalsPage() {
 
         {/* ===== How the lifecycle works (bottom) ===== */}
         <div className="mt-16 border-t border-border pt-12">
-          <h2 className="font-heading text-2xl font-bold mb-2">Cómo funciona el ciclo legislativo</h2>
+          <h2 className="font-heading text-2xl font-bold mb-2">{tx("Cómo funciona el ciclo legislativo", "How the legislative cycle works")}</h2>
           <p className="text-muted-foreground mb-8 max-w-2xl">
-            Similar a cómo funcionan los proyectos de código abierto: cada propuesta es como un commit que debe pasar
-            por revisión antes de incorporarse a la rama principal.
+            {tx("Similar a cómo funcionan los proyectos de código abierto: cada propuesta es como un commit que debe pasar por revisión antes de incorporarse a la rama principal.", "Much like open-source projects: each proposal is like a commit that must pass review before it is merged into the main branch.")}
           </p>
 
           <div className="grid md:grid-cols-4 gap-4">
@@ -483,22 +503,22 @@ export default function ProposalsPage() {
                     <div className={`inline-flex items-center justify-center w-10 h-10 rounded-xl ${config.bgColor} ${config.color} mb-3`}>
                       <Icon className="h-5 w-5" />
                     </div>
-                    <h3 className="font-heading font-bold text-sm mb-1">{config.label}</h3>
-                    <p className="text-xs text-muted-foreground leading-relaxed mb-3">{config.description}</p>
+                    <h3 className="font-heading font-bold text-sm mb-1">{tx(config.label, config.labelEn)}</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed mb-3">{tx(config.description, config.descriptionEn)}</p>
                     {nextStage && (
                       <div className="text-[10px] font-mono text-muted-foreground space-y-0.5 pt-3 border-t border-border/50">
-                        <div className="font-semibold mb-1">Para avanzar a {nextStage.label}:</div>
-                        <div>≥ {config.minUpvotes} votos positivos</div>
-                        <div>≥ {config.minApproval}% aprobación</div>
-                        <div>≥ {config.minCommenters} participantes</div>
-                        <div>≥ {config.minQualityScore} calidad (IA)</div>
-                        {config.minDaysInStage > 0 && <div>≥ {config.minDaysInStage} días en fase</div>}
+                        <div className="font-semibold mb-1">{tx("Para avanzar a", "To advance to")} {tx(nextStage.label, nextStage.labelEn)}:</div>
+                        <div>≥ {config.minUpvotes} {tx("votos positivos", "upvotes")}</div>
+                        <div>≥ {config.minApproval}% {tx("aprobación", "approval")}</div>
+                        <div>≥ {config.minCommenters} {tx("participantes", "participants")}</div>
+                        <div>≥ {config.minQualityScore} {tx("calidad (IA)", "quality (AI)")}</div>
+                        {config.minDaysInStage > 0 && <div>≥ {config.minDaysInStage} {tx("días en fase", "days in stage")}</div>}
                       </div>
                     )}
                     {!nextStage && (
                       <div className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 pt-3 border-t border-border/50">
                         <GitMerge className="h-3 w-3 inline mr-1" />
-                        Se incorpora a main al cierre de sesión
+                        {tx("Se incorpora a main al cierre de sesión", "Merged into main when the session closes")}
                       </div>
                     )}
                   </CardContent>

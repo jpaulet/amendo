@@ -72,11 +72,11 @@ const phases = [
         ],
       },
       {
-        name: "Revenue",
+        name: "Sustainability",
         items: [
-          "First B2B demos (target: 30)",
-          "Partner program launched",
-          "First three institutional clients signed",
+          "Open licences for code (AGPL-3.0) and content",
+          "Applications to public-interest technology funders",
+          "First pilot groups working on their own rules",
         ],
       },
       {
@@ -223,8 +223,8 @@ export default function RoadmapPage() {
             {[
               { horizon: "Year 1", stage: "Build & Prove", vision: "First community of 10,000 citizens. 3 seasonal sessions. 10 amendments incorporated." },
               { horizon: "Year 2", stage: "Municipal Scale", vision: "Municipal governance pilots. First city adopts platform for participatory budgeting. 50,000 citizens." },
-              { horizon: "Year 3", stage: "National Reach", vision: "Multi-country expansion. Legal recognition framework for digital popular initiatives. 200,000 citizens." },
-              { horizon: "Year 5", stage: "Constitutional Standing", vision: "National-level constitutional proposals with formal legal standing in at least one country. 1 million citizens." },
+              { horizon: "Year 3", stage: "Shared Corpus", vision: "Open legal corpora and tools reused by groups in several countries, with public accuracy tests for legal AI." },
+              { horizon: "Year 5", stage: "Neutral Home", vision: "Amendo stewarded by an independent non-profit, with pilot communities and contributors on its board." },
               { horizon: "Year 10", stage: "Global Commons", vision: "A global collaborative governance layer. The Wikipedia of law. Open protocol adopted worldwide." },
             ].map((item) => (
               <div key={item.horizon} className="flex items-start gap-4 p-4 rounded-lg border border-border">

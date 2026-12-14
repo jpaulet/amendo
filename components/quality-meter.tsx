@@ -2,6 +2,7 @@
 
 import { useMemo } from "react"
 import { evaluateProposalQuality, QUALITY_THRESHOLD, type QualityResult } from "@/lib/proposal-quality"
+import { useI18n } from "@/lib/i18n/provider"
 import { CheckCircle2, XCircle, AlertTriangle, Lightbulb, TrendingUp } from "lucide-react"
 
 interface QualityMeterProps {
@@ -12,15 +13,17 @@ interface QualityMeterProps {
 }
 
 const LEVEL_CONFIG = {
-  insufficient: { color: "text-red-500", bg: "bg-red-500", ring: "stroke-red-500", label: "Insuficiente" },
-  low: { color: "text-orange-500", bg: "bg-orange-500", ring: "stroke-orange-500", label: "Baja" },
-  acceptable: { color: "text-amber-500", bg: "bg-amber-500", ring: "stroke-amber-500", label: "Aceptable" },
-  good: { color: "text-emerald-500", bg: "bg-emerald-500", ring: "stroke-emerald-500", label: "Buena" },
-  excellent: { color: "text-green-500", bg: "bg-green-500", ring: "stroke-green-500", label: "Excelente" },
+  insufficient: { color: "text-red-500", bg: "bg-red-500", ring: "stroke-red-500", label: "Insuficiente", labelEn: "Insufficient" },
+  low: { color: "text-orange-500", bg: "bg-orange-500", ring: "stroke-orange-500", label: "Baja", labelEn: "Low" },
+  acceptable: { color: "text-amber-500", bg: "bg-amber-500", ring: "stroke-amber-500", label: "Aceptable", labelEn: "Acceptable" },
+  good: { color: "text-emerald-500", bg: "bg-emerald-500", ring: "stroke-emerald-500", label: "Buena", labelEn: "Good" },
+  excellent: { color: "text-green-500", bg: "bg-green-500", ring: "stroke-green-500", label: "Excelente", labelEn: "Excellent" },
 }
 
 export function QualityMeter({ text, title, compact = false }: QualityMeterProps) {
-  const result = useMemo(() => evaluateProposalQuality(text, title), [text, title])
+  const { locale } = useI18n()
+  const lang = locale === "en" ? "en" : "es"
+  const result = useMemo(() => evaluateProposalQuality(text, title, lang), [text, title, lang])
   const config = LEVEL_CONFIG[result.level]
 
   // Don't show anything if empty
@@ -72,6 +75,7 @@ function CompactMeter({ result, config }: { result: QualityResult; config: typeo
 }
 
 function FullMeter({ result, config }: { result: QualityResult; config: typeof LEVEL_CONFIG.good }) {
+  const { tx } = useI18n()
   const failedTips = result.criteria.filter((c) => !c.passed && c.tip)
 
   return (
@@ -80,13 +84,13 @@ function FullMeter({ result, config }: { result: QualityResult; config: typeof L
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-semibold">Calidad de la propuesta</span>
+          <span className="text-sm font-semibold">{tx("Calidad de la propuesta", "Proposal quality")}</span>
         </div>
         <div className="flex items-center gap-2">
           <ScoreRing score={result.score} config={config} size={40} />
           <div className="text-right">
             <div className={`text-lg font-bold font-mono leading-none ${config.color}`}>{result.score}</div>
-            <div className="text-[10px] text-muted-foreground">de 100</div>
+            <div className="text-[10px] text-muted-foreground">{tx("de 100", "of 100")}</div>
           </div>
         </div>
       </div>
@@ -119,8 +123,8 @@ function FullMeter({ result, config }: { result: QualityResult; config: typeof L
           />
         </div>
         <div className="flex justify-between text-[10px] text-muted-foreground font-mono">
-          <span>Mínimo: {QUALITY_THRESHOLD}</span>
-          <span>{config.label}</span>
+          <span>{tx("Mínimo", "Minimum")}: {QUALITY_THRESHOLD}</span>
+          <span>{tx(config.label, config.labelEn)}</span>
         </div>
       </div>
 
@@ -129,7 +133,7 @@ function FullMeter({ result, config }: { result: QualityResult; config: typeof L
         <div className="space-y-2 pt-1">
           <div className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
             <AlertTriangle className="h-3.5 w-3.5" />
-            <span>Para publicar, mejora estos puntos:</span>
+            <span>{tx("Para publicar, mejora estos puntos:", "To publish, improve these points:")}</span>
           </div>
           <ul className="space-y-1.5">
             {failedTips.slice(0, 3).map((c) => (
@@ -179,5 +183,7 @@ function ScoreRing({ score, config, size = 40 }: { score: number; config: typeof
 
 /** Hook for checking if quality passes threshold */
 export function useProposalQuality(text: string, title?: string) {
-  return useMemo(() => evaluateProposalQuality(text, title), [text, title])
+  const { locale } = useI18n()
+  const lang = locale === "en" ? "en" : "es"
+  return useMemo(() => evaluateProposalQuality(text, title, lang), [text, title, lang])
 }

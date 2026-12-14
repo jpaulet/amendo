@@ -1,10 +1,11 @@
-export type Locale = "es" | "ca" | "gl" | "eu"
+export type Locale = "es" | "en" | "ca" | "gl" | "eu"
 
 export const defaultLocale: Locale = "es"
-export const locales: Locale[] = ["es", "ca", "gl", "eu"]
+export const locales: Locale[] = ["es", "en", "ca", "gl", "eu"]
 
 export const localeNames: Record<Locale, string> = {
   es: "Castellano",
+  en: "English",
   ca: "Català",
   gl: "Galego",
   eu: "Euskara",
@@ -105,7 +106,49 @@ const translations: Record<Locale, TranslationKeys> = {
     "jurisdiction.nacional": "Nacional (España)",
     "jurisdiction.label": "Ámbito legislativo",
     "footer.tagline": "GitHub para las leyes. Wikipedia para la democracia. Una plataforma de código abierto para la innovación democrática.",
-    "footer.copyright": "Democracy Project. Plataforma de código abierto para la innovación democrática.",
+    "footer.copyright": "Amendo. Plataforma de código abierto para la innovación democrática.",
+  },
+  en: {
+    "nav.home": "Home",
+    "nav.proposals": "Proposals",
+    "nav.categories": "Topics",
+    "nav.constitution": "Constitution",
+    "nav.dashboard": "Dashboard",
+    "nav.about": "About",
+    "nav.howItWorks": "How it works",
+    "nav.faq": "FAQ",
+    "nav.signIn": "Sign in",
+    "nav.participate": "Join",
+    "nav.platform": "Platform",
+    "nav.learn": "Learn",
+    "hero.badge": "Secure digital voting with full legal guarantees",
+    "hero.title1": "Rewrite the rules.",
+    "hero.title2": "Together.",
+    "hero.subtitle": "The open-source platform for participatory democracy. Turn your ideas into legislative proposals with AI and vote with verifiable security.",
+    "hero.ctaPrimary": "Join",
+    "hero.ctaSecondary": "How it works",
+    "common.proposals": "Proposals",
+    "common.votes": "Votes",
+    "common.comments": "Comments",
+    "common.trending": "Trending",
+    "common.active": "Active",
+    "common.viewAll": "View all",
+    "common.search": "Search",
+    "common.submit": "Submit",
+    "common.cancel": "Cancel",
+    "ai.title": "AI Legislative Proposal Builder",
+    "ai.subtitle": "Turn your ideas into legislative language. Write in plain words.",
+    "ai.placeholder": "Example: 'Everyone should have the right to high-speed internet access'",
+    "ai.generate": "Generate proposal",
+    "ai.generating": "Generating...",
+    "ai.submitVote": "Submit to community vote",
+    "jurisdiction.local": "Local (Municipality)",
+    "jurisdiction.regional": "Regional (Province)",
+    "jurisdiction.autonomica": "Autonomous Community",
+    "jurisdiction.nacional": "National (Spain)",
+    "jurisdiction.label": "Legislative scope",
+    "footer.tagline": "GitHub for laws. Wikipedia for democracy. An open-source platform for democratic innovation.",
+    "footer.copyright": "Amendo. Open-source platform for democratic innovation.",
   },
   ca: {
     "nav.home": "Inici",
@@ -147,7 +190,7 @@ const translations: Record<Locale, TranslationKeys> = {
     "jurisdiction.nacional": "Nacional (Espanya)",
     "jurisdiction.label": "Àmbit legislatiu",
     "footer.tagline": "GitHub per a les lleis. Viquipèdia per a la democràcia. Una plataforma de codi obert per a la innovació democràtica.",
-    "footer.copyright": "Democracy Project. Plataforma de codi obert per a la innovació democràtica.",
+    "footer.copyright": "Amendo. Plataforma de codi obert per a la innovació democràtica.",
   },
   gl: {
     "nav.home": "Inicio",
@@ -189,7 +232,7 @@ const translations: Record<Locale, TranslationKeys> = {
     "jurisdiction.nacional": "Nacional (España)",
     "jurisdiction.label": "Ámbito lexislativo",
     "footer.tagline": "GitHub para as leis. Wikipedia para a democracia. Unha plataforma de código aberto para a innovación democrática.",
-    "footer.copyright": "Democracy Project. Plataforma de código aberto para a innovación democrática.",
+    "footer.copyright": "Amendo. Plataforma de código aberto para a innovación democrática.",
   },
   eu: {
     "nav.home": "Hasiera",
@@ -231,7 +274,7 @@ const translations: Record<Locale, TranslationKeys> = {
     "jurisdiction.nacional": "Nazionala (Espainia)",
     "jurisdiction.label": "Legegintzaren eremua",
     "footer.tagline": "GitHub legeentzat. Wikipedia demokraziarentzat. Kode irekiko plataforma berrikuntza demokratikorako.",
-    "footer.copyright": "Democracy Project. Kode irekiko plataforma berrikuntza demokratikorako.",
+    "footer.copyright": "Amendo. Kode irekiko plataforma berrikuntza demokratikorako.",
   },
 }
 

@@ -18,10 +18,18 @@ export function initAI(): void {
   if (initialized) return
   initialized = true
 
+  // AI_PROVIDERS restricts which providers may ever be called, e.g.
+  // AI_PROVIDERS=claude on a shared demo so only one bill (with a spend cap)
+  // is possible even if another key is configured by mistake. Unset = all.
+  const allowed = (process.env.AI_PROVIDERS || "claude,openai,gemini")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+
   // Register providers in priority order (first = highest priority)
-  aiRegistry.register(new ClaudeProvider())
-  aiRegistry.register(new OpenAIProvider())
-  aiRegistry.register(new GeminiProvider())
+  if (allowed.includes("claude")) aiRegistry.register(new ClaudeProvider())
+  if (allowed.includes("openai")) aiRegistry.register(new OpenAIProvider())
+  if (allowed.includes("gemini")) aiRegistry.register(new GeminiProvider())
 }
 
 // Auto-initialize on import

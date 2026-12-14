@@ -16,9 +16,11 @@ import { prisma } from "@/lib/prisma"
 import { requireUser } from "@/lib/session"
 import { apiError } from "@/lib/api-error"
 import { clientKey, rateLimit } from "@/lib/rate-limit"
-import { toCategoryEnum } from "@/lib/categories"
+import { toCategoryEnum, toCategoryId } from "@/lib/categories"
 import { serializeProposal } from "@/lib/proposal-serializer"
 import { reviewContent } from "@/lib/ai/index"
+import { normalizeBallot } from "@/lib/proposal-ballot"
+import { canCreateBorradorDirectly, canCreateProposalDirectly } from "@/lib/reputation"
 import type { Prisma, ProposalStage, ProposalStatus } from "@prisma/client"
 
 export const dynamic = "force-dynamic"
@@ -29,6 +31,8 @@ const LIST_INCLUDE = {
 } satisfies Prisma.ProposalInclude
 
 const STAGES: ProposalStage[] = ["IDEA", "BORRADOR", "PROPUESTA", "APROBADA"]
+
+const CREATABLE_STAGES: ProposalStage[] = ["IDEA", "BORRADOR", "PROPUESTA"]
 
 function toStage(value: string | null): ProposalStage | null {
   if (!value) return null
@@ -81,10 +85,11 @@ export async function GET(request: NextRequest) {
     const orderBy: Prisma.ProposalOrderByWithRelationInput =
       sort === "new" ? { createdAt: "desc" } : { upvotes: "desc" }
 
-    const [rows, total, byStage] = await Promise.all([
+    const [rows, total, byStage, byCategory] = await Promise.all([
       prisma.proposal.findMany({ where, orderBy, skip: offset, take: limit, include: LIST_INCLUDE }),
       prisma.proposal.count({ where }),
       prisma.proposal.groupBy({ by: ["stage"], _count: { _all: true } }),
+      prisma.proposal.groupBy({ by: ["category"], _count: { _all: true } }),
     ])
 
     let proposals = rows.map(serializeProposal)
@@ -102,10 +107,15 @@ export async function GET(request: NextRequest) {
     }
     for (const g of byStage) countByStage[g.stage.toLowerCase()] = g._count._all
 
+    // Keyed by the category id the UI uses ("economic-policy"…).
+    const countByCategory: Record<string, number> = {}
+    for (const g of byCategory) countByCategory[toCategoryId(g.category)] = g._count._all
+
     return NextResponse.json({
       proposals,
       total,
       countByStage,
+      countByCategory,
       limit,
       offset,
       hasMore: offset + proposals.length < total,
@@ -126,6 +136,8 @@ const Body = z.object({
   category: z.string().trim().min(1),
   country: z.string().trim().length(2).optional(),
   stage: z.string().trim().optional(),
+  // Votación format from /api/generate-proposal; re-validated below.
+  ballot: z.unknown().optional(),
 })
 
 export async function POST(request: NextRequest) {
@@ -145,9 +157,20 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // The stage comes from the author's reputation, never from the client:
+    // a requested stage is honoured only when it is at or below what they've earned.
+    const { xp } = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { xp: true } })
+    const earned: ProposalStage = canCreateProposalDirectly(xp) ? "PROPUESTA"
+      : canCreateBorradorDirectly(xp) ? "BORRADOR"
+      : "IDEA"
+    const requested = toStage(body.stage ?? null)
+    const stage = requested && CREATABLE_STAGES.indexOf(requested) >= 0
+      && CREATABLE_STAGES.indexOf(requested) <= CREATABLE_STAGES.indexOf(earned)
+      ? requested
+      : earned
+
     // `contentType` is a closed union in lib/ai/provider.ts. Map onto it
     // explicitly so an unexpected stage cannot slip past the reviewer.
-    const stage = toStage(body.stage ?? null) ?? "IDEA"
     const contentType = (
       { IDEA: "idea", BORRADOR: "borrador", PROPUESTA: "propuesta", APROBADA: "propuesta" } as const
     )[stage]
@@ -173,6 +196,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // The server's own review can only make the ethics check stricter.
+    const ballotData = normalizeBallot(body.ballot, review.flags)
+
     const proposal = await prisma.proposal.create({
       data: {
         title: body.title,
@@ -188,6 +214,7 @@ export async function POST(request: NextRequest) {
         stageChangedAt: new Date(),
         qualityScore: review.qualityScore ?? null,
         labels: review.flags.map((f) => f.category),
+        ...(ballotData && { ballot: ballotData as unknown as Prisma.InputJsonValue }),
         authorId: user.id,
       },
       include: LIST_INCLUDE,

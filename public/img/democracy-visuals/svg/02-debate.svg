@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-labelledby="t"><title id="t">Debate: argumentos a favor y en contra mejoran la propuesta</title><style>
+  .bg{fill:var(--dp-surface,#EEF1FB)} .card{fill:var(--dp-card,#FFFFFF);stroke:var(--dp-border,#DDE2F1);stroke-width:1.5}
+  .ink{fill:var(--dp-ink,#141A2E)} .mut{fill:var(--dp-muted,#7A82A3)} .ln{fill:var(--dp-line,#DCE1F0)}
+  .stk{stroke:var(--dp-line,#C9D0E6)} .pr{fill:var(--dp-primary,#4A6CF7)} .se{fill:var(--dp-secondary,#7C3AED)}
+  .ac{fill:var(--dp-accent,#22C55E)} .rd{fill:var(--dp-red,#EF4444)} .prs{stroke:var(--dp-primary,#4A6CF7)}
+  .ses{stroke:var(--dp-secondary,#7C3AED)} .acs{stroke:var(--dp-accent,#22C55E)} .rds{stroke:var(--dp-red,#EF4444)}
+  .addbg{fill:var(--dp-add,#E3F7EA)} .delbg{fill:var(--dp-del,#FDE8E8)}
+  text{font-family:Inter,system-ui,sans-serif} .h{font-family:Outfit,Inter,sans-serif;font-weight:700}
+  .mono{font-family:'Space Mono',ui-monospace,monospace}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:var(--dp-surface,#141B33)} .card{fill:var(--dp-card,#1C2442);stroke:var(--dp-border,#2C365C)}
+    .ink{fill:var(--dp-ink,#EEF0FA)} .mut{fill:var(--dp-muted,#8E96BA)} .ln{fill:var(--dp-line,#2E3860)}
+    .stk{stroke:var(--dp-line,#3A4570)} .addbg{fill:var(--dp-add,#163A2A)} .delbg{fill:var(--dp-del,#3D1D25)}
+  }
+</style><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A6CF7"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+<linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#4A6CF7"/><stop offset="1" stop-color="#22C55E"/></linearGradient></defs>
+<rect class="bg" width="480" height="320" rx="24"/>
+<path d="M130 160H350" class="stk" stroke-width="3" fill="none"/>
+<path d="M170 160c30 0 30-70 70-70s40 70 70 70" fill="none" class="ses" stroke-width="3"/>
+<circle cx="170" cy="160" r="7" class="pr"/><circle cx="240" cy="90" r="7" class="se"/><circle cx="310" cy="160" r="9" class="ac"/>
+<text x="240" y="72" text-anchor="middle" class="se mono" font-size="11">enmienda</text>
+<rect class="card" x="30" y="122" width="100" height="76" rx="14"/><rect class="ln" x="44" y="140" width="70" height="8" rx="4"/><rect class="ln" x="44" y="156" width="56" height="8" rx="4"/><rect class="ln" x="44" y="172" width="44" height="8" rx="4"/>
+<rect class="card" x="350" y="114" width="104" height="92" rx="14"/><text x="364" y="140" class="ac h" font-size="13">v2</text><rect class="pr" x="364" y="152" width="74" height="8" rx="4"/><rect class="pr" x="364" y="168" width="60" height="8" rx="4"/><rect class="pr" x="364" y="184" width="40" height="8" rx="4"/>
+<g><rect class="card" x="150" y="206" width="128" height="58" rx="12"/><rect x="150" y="206" width="5" height="58" rx="2" class="ac"/>
+<text x="166" y="228" class="ac h" font-size="12">A favor</text><rect class="ln" x="166" y="238" width="96" height="6" rx="4"/><rect class="ln" x="166" y="250" width="70" height="6" rx="4"/></g>
+<g><rect class="card" x="292" y="226" width="128" height="58" rx="12"/><rect x="292" y="226" width="5" height="58" rx="2" class="rd"/>
+<text x="308" y="248" class="rd h" font-size="12">En contra</text><rect class="ln" x="308" y="258" width="96" height="6" rx="4"/><rect class="ln" x="308" y="270" width="64" height="6" rx="4"/></g>
+<path d="M214 206v-40M356 226v-14" class="stk" stroke-width="2" stroke-dasharray="3 4"/>
+<g transform="translate(78 64)"><circle r="16" class="pr" opacity=".15"/><circle cx="-8" cy="0" r="9" class="pr"/><circle cx="8" cy="0" r="9" class="se" opacity=".85"/></g>
+<text x="104" y="69" class="mut" font-size="12">156 aportaciones</text></svg>

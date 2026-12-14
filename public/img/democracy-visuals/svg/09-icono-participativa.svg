@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="t"><title id="t">Participativa</title><style>
+  .bg{fill:var(--dp-surface,#EEF1FB)} .card{fill:var(--dp-card,#FFFFFF);stroke:var(--dp-border,#DDE2F1);stroke-width:1.5}
+  .ink{fill:var(--dp-ink,#141A2E)} .mut{fill:var(--dp-muted,#7A82A3)} .ln{fill:var(--dp-line,#DCE1F0)}
+  .stk{stroke:var(--dp-line,#C9D0E6)} .pr{fill:var(--dp-primary,#4A6CF7)} .se{fill:var(--dp-secondary,#7C3AED)}
+  .ac{fill:var(--dp-accent,#22C55E)} .rd{fill:var(--dp-red,#EF4444)} .prs{stroke:var(--dp-primary,#4A6CF7)}
+  .ses{stroke:var(--dp-secondary,#7C3AED)} .acs{stroke:var(--dp-accent,#22C55E)} .rds{stroke:var(--dp-red,#EF4444)}
+  .addbg{fill:var(--dp-add,#E3F7EA)} .delbg{fill:var(--dp-del,#FDE8E8)}
+  text{font-family:Inter,system-ui,sans-serif} .h{font-family:Outfit,Inter,sans-serif;font-weight:700}
+  .mono{font-family:'Space Mono',ui-monospace,monospace}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:var(--dp-surface,#141B33)} .card{fill:var(--dp-card,#1C2442);stroke:var(--dp-border,#2C365C)}
+    .ink{fill:var(--dp-ink,#EEF0FA)} .mut{fill:var(--dp-muted,#8E96BA)} .ln{fill:var(--dp-line,#2E3860)}
+    .stk{stroke:var(--dp-line,#3A4570)} .addbg{fill:var(--dp-add,#163A2A)} .delbg{fill:var(--dp-del,#3D1D25)}
+  }
+</style><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A6CF7"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+<linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#4A6CF7"/><stop offset="1" stop-color="#22C55E"/></linearGradient></defs><rect class="bg" width="96" height="96" rx="22"/><circle cx="34" cy="40" r="11" class="pr"/><circle cx="62" cy="40" r="11" class="se" opacity=".9"/><circle cx="48" cy="56" r="11" class="ac" opacity=".9"/><path d="M20 76c4-8 12-12 28-12s24 4 28 12" fill="none" class="stk" stroke-width="5" stroke-linecap="round"/></svg>

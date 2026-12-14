@@ -33,7 +33,7 @@ const actionMessages: Record<AuthAction, { title: string; description: string; i
   },
   general: {
     title: "Sign in to continue",
-    description: "Join Democracy Project and participate in shaping the rules that govern us all.",
+    description: "Join Amendo and participate in shaping the rules that govern us all.",
     icon: Shield,
   },
 }

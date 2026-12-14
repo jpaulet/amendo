@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || "https://democracyproject.org"
-const SITE_NAME = "Democracy Project"
+const SITE_NAME = "Amendo"
 const DEFAULT_DESC = "Secure digital voting with full legal guarantees. The open-source platform for AI-powered legal drafting and blockchain-verified democracy."
 
 export function createMetadata(overrides: {

@@ -5,7 +5,7 @@ import Link from "next/link"
 
 export const metadata = createMetadata({
   title: "Manifesto",
-  description: "Democracy Project is a political act, a collective intelligence tool, and a proposal to improve the world through citizen-driven governance.",
+  description: "Amendo is a political act, a collective intelligence tool, and a proposal to improve the world through citizen-driven governance.",
   path: "/manifesto",
 })
 
@@ -42,7 +42,7 @@ export default function ManifestoPage() {
           <section>
             <h2 className="font-heading text-2xl font-bold">The Vision</h2>
             <p className="text-muted-foreground leading-relaxed">
-              Democracy Project exists to close that gap. We are building a civic platform where any citizen
+              Amendo exists to close that gap. We are building a civic platform where any citizen
               can propose changes to the laws that govern them, in plain language, and have those proposals
               translated by AI into formal legal text, debated by the community, and voted on through
               verified, anonymous, one-person-one-vote elections.
@@ -144,7 +144,7 @@ export default function ManifestoPage() {
               open-source project.
             </p>
             <p className="font-heading text-2xl font-bold mb-8">
-              That is the Democracy Project. Join us.
+              That is the Amendo. Join us.
             </p>
             <div className="flex gap-4 justify-center">
               <Link href="/sign-up">

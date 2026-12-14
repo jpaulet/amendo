@@ -28,8 +28,11 @@
   --secondary-foreground: oklch(0.20 0.015 260);
   --muted: oklch(0.94 0.005 260);
   --muted-foreground: oklch(0.45 0.015 260);
-  --accent: oklch(0.48 0.12 290);
-  --accent-foreground: oklch(0.98 0 0);
+  /* shadcn's "accent" is the hover/selected surface of ghost and outline
+     controls, so it must stay subtle. The brand violet is --brand-violet. */
+  --accent: oklch(0.935 0.008 260);
+  --accent-foreground: oklch(0.20 0.015 260);
+  --brand-violet: oklch(0.48 0.12 290);
   --destructive: oklch(0.50 0.18 25);
   --destructive-foreground: oklch(0.98 0 0);
   --border: oklch(0.91 0.005 260);
@@ -64,8 +67,9 @@
   --secondary-foreground: oklch(0.92 0.005 250);
   --muted: oklch(0.18 0.015 250);
   --muted-foreground: oklch(0.60 0.015 250);
-  --accent: oklch(0.58 0.12 290);
-  --accent-foreground: oklch(0.10 0.015 250);
+  --accent: oklch(0.24 0.02 250);
+  --accent-foreground: oklch(0.95 0.005 250);
+  --brand-violet: oklch(0.72 0.12 290);
   --destructive: oklch(0.42 0.15 25);
   --destructive-foreground: oklch(0.92 0 0);
   --border: oklch(0.22 0.015 250);
@@ -103,6 +107,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
+  --color-brand-violet: var(--brand-violet);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -616,3 +621,6 @@
 .brand-illustration-card svg {
   padding: 4%;
 }
+
+/* Inline illustrations from scripts/build-visuals.mjs */
+.dpv { display: block; width: 100%; height: auto; }

@@ -95,7 +95,7 @@ export default function HowItWorksPage() {
         <div className="mb-16">
           <h2 className="font-heading text-2xl font-bold mb-4 text-center">Civic Seasons</h2>
           <p className="text-sm text-muted-foreground text-center mb-8 max-w-xl mx-auto">
-            Governance happens in four-month cycles. Each season follows a structured progression from raw frustration to formal law.
+            Governance happens in four-month cycles. Each season follows a structured progression from a shared problem to a written text that the group can vote on.
           </p>
           <div className="grid md:grid-cols-4 gap-px bg-border rounded-lg overflow-hidden">
             {[
@@ -144,7 +144,7 @@ export default function HowItWorksPage() {
               </Button>
             </Link>
             <Link href="/proposals">
-              <Button variant="outline" className="cursor-pointer">
+              <Button variant="outline" className="cursor-pointer bg-transparent text-background border-background/30 hover:bg-background/10 dark:bg-transparent dark:border-background/30 dark:hover:bg-background/10">
                 Browse Proposals <ArrowRight className="h-4 w-4 ml-2" />
               </Button>
             </Link>

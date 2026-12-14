@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
             <div className="w-10 h-10 rounded-none bg-foreground flex items-center justify-center">
               <Shield className="h-5 w-5 text-background" />
             </div>
-            <span className="font-heading font-bold text-xl">Democracy Project</span>
+            <span className="font-heading font-bold text-xl">Amendo</span>
           </Link>
         </div>
 

@@ -10,6 +10,8 @@ import { useI18n } from "@/lib/i18n/provider"
 import { COMUNIDADES_AUTONOMAS } from "@/lib/laws/es/comunidades"
 import { Loader2, Sparkles, Scale, MapPin, Building2 } from "lucide-react"
 import { AIProposalPipeline, type ProposalResult } from "@/components/ai-proposal-pipeline"
+import { useRouter } from "next/navigation"
+import { submitProposal } from "@/lib/submit-proposal"
 
 const SCOPE_OPTIONS: { value: JurisdictionScope; icon: typeof MapPin }[] = [
   { value: "local", icon: MapPin },
@@ -23,11 +25,13 @@ const STEP_INTERVALS = [1800, 2200, 2800, 3200, 2500, 2000, 1500]
 export function AILawEditor() {
   const [input, setInput] = useState("")
   const { jurisdiction, setJurisdiction } = useApp()
-  const { t } = useI18n()
+  const { t, tx, locale } = useI18n()
   const [isProcessing, setIsProcessing] = useState(false)
   const [currentStep, setCurrentStep] = useState(0)
   const [proposalResult, setProposalResult] = useState<ProposalResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const router = useRouter()
   const { requireAuth, AuthDialog } = useAuthGate()
   const stepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const apiCompleteRef = useRef(false)
@@ -108,12 +112,14 @@ export function AILawEditor() {
           idea: input,
           country: "ES",
           jurisdiction: jurisdiction,
+          // Language the citizen-facing parts of the draft are written in.
+          language: locale === "en" ? "en" : "es",
         }),
       })
 
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Error desconocido" }))
-        throw new Error(data.error || `API devolvió ${res.status}`)
+        const data = await res.json().catch(() => ({ error: tx("Error desconocido", "Unknown error") }))
+        throw new Error(data.error || `${tx("API devolvió", "API returned")} ${res.status}`)
       }
 
       const result: ProposalResult = await res.json()
@@ -130,15 +136,23 @@ export function AILawEditor() {
       }
     } catch (err) {
       if (stepTimerRef.current) clearTimeout(stepTimerRef.current)
-      setError(err instanceof Error ? err.message : "Error al generar la propuesta")
+      setError(err instanceof Error ? err.message : tx("Error al generar la propuesta", "Could not generate the proposal"))
       setIsProcessing(false)
       setCurrentStep(0)
     }
   }
 
-  const handleSubmitForVote = () => {
-    if (!requireAuth("proposal")) return
-    // TODO: Submit to /api/proposals
+  const handleSubmitForVote = async () => {
+    if (!requireAuth("proposal") || !proposalResult || submitting) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      const { id } = await submitProposal(proposalResult, input)
+      router.push(`/proposal/${id}`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : tx("No se pudo guardar la propuesta", "Could not save the proposal"))
+      setSubmitting(false)
+    }
   }
 
   const handleRegenerate = () => {
@@ -197,7 +211,7 @@ export function AILawEditor() {
           {(jurisdiction.scope === "autonomica" || jurisdiction.scope === "regional" || jurisdiction.scope === "local") && (
             <div>
               <label className="text-sm font-semibold block mb-2">
-                Comunidad Autónoma
+                {t("jurisdiction.autonomica")}
               </label>
               <div className="flex gap-1.5 flex-wrap">
                 {COMUNIDADES_AUTONOMAS.map((ca) => (
@@ -222,9 +236,9 @@ export function AILawEditor() {
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Scale className="h-3.5 w-3.5" />
             <span>
-              Marco legal: Constitución Española 1978 + Derecho de la UE
+              {tx("Marco legal: Constitución Española 1978 + Derecho de la UE", "Legal framework: Spanish Constitution 1978 + EU law")}
               {jurisdiction.comunidadAutonoma && (
-                <> + Estatuto de Autonomía de {COMUNIDADES_AUTONOMAS.find((ca) => ca.id === jurisdiction.comunidadAutonoma)?.name}</>
+                <> + {tx("Estatuto de Autonomía de", "Statute of Autonomy of")} {COMUNIDADES_AUTONOMAS.find((ca) => ca.id === jurisdiction.comunidadAutonoma)?.name}</>
               )}
             </span>
           </div>
@@ -232,7 +246,7 @@ export function AILawEditor() {
           {/* Input */}
           <div>
             <label htmlFor="proposal-input" className="text-sm font-semibold block mb-2">
-              {t("ai.placeholder").includes("Ejemplo") ? "¿Qué cambio legislativo te gustaría ver?" : "What legislative change would you like to see?"}
+              {tx("¿Qué cambio legislativo te gustaría ver?", "What legislative change would you like to see?")}
             </label>
             <textarea
               id="proposal-input"
@@ -274,6 +288,7 @@ export function AILawEditor() {
         currentStep={currentStep}
         result={proposalResult}
         onSubmitForVote={handleSubmitForVote}
+        isSubmitting={submitting}
         onRegenerate={handleRegenerate}
       />
     </div>

@@ -56,7 +56,7 @@ export default function DashboardPage() {
           <div className="w-20 h-20 rounded-none bg-foreground flex items-center justify-center mx-auto mb-6">
             <Shield className="h-10 w-10 text-background" />
           </div>
-          <h1 className="font-heading text-3xl font-bold mb-3">Welcome to Democracy Project</h1>
+          <h1 className="font-heading text-3xl font-bold mb-3">Welcome to Amendo</h1>
           <p className="text-muted-foreground mb-8">
             Sign in to track your participation, view your proposals, and see your impact on democratic governance.
           </p>

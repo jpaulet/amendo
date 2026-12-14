@@ -13,6 +13,8 @@
 import { toCategoryId, toCategoryName } from "@/lib/categories"
 
 /** The subset of a Prisma proposal row this serialiser needs. */
+import { normalizeBallot, type ProposalBallot } from "@/lib/proposal-ballot"
+
 export interface ProposalRow {
   id: string
   title: string
@@ -26,6 +28,7 @@ export interface ProposalRow {
   stageChangedAt: Date
   qualityScore: number | null
   labels: string[]
+  ballot?: unknown
   upvotes: number
   downvotes: number
   views: number
@@ -53,6 +56,7 @@ export interface SerializedProposal {
   stageChangedAt: string
   qualityScore: number | null
   labels: string[]
+  ballot: ProposalBallot | null
   upvotes: number
   downvotes: number
   views: number
@@ -83,6 +87,7 @@ export function serializeProposal(row: ProposalRow): SerializedProposal {
     stageChangedAt: row.stageChangedAt.toISOString(),
     qualityScore: row.qualityScore,
     labels: row.labels,
+    ballot: normalizeBallot(row.ballot),
     upvotes: row.upvotes,
     downvotes: row.downvotes,
     views: row.views,

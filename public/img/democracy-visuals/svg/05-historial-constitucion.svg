@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-labelledby="t"><title id="t">La Constitución como historial de versiones: reformas reales y propuestas de la comunidad</title><style>
+  .bg{fill:var(--dp-surface,#EEF1FB)} .card{fill:var(--dp-card,#FFFFFF);stroke:var(--dp-border,#DDE2F1);stroke-width:1.5}
+  .ink{fill:var(--dp-ink,#141A2E)} .mut{fill:var(--dp-muted,#7A82A3)} .ln{fill:var(--dp-line,#DCE1F0)}
+  .stk{stroke:var(--dp-line,#C9D0E6)} .pr{fill:var(--dp-primary,#4A6CF7)} .se{fill:var(--dp-secondary,#7C3AED)}
+  .ac{fill:var(--dp-accent,#22C55E)} .rd{fill:var(--dp-red,#EF4444)} .prs{stroke:var(--dp-primary,#4A6CF7)}
+  .ses{stroke:var(--dp-secondary,#7C3AED)} .acs{stroke:var(--dp-accent,#22C55E)} .rds{stroke:var(--dp-red,#EF4444)}
+  .addbg{fill:var(--dp-add,#E3F7EA)} .delbg{fill:var(--dp-del,#FDE8E8)}
+  text{font-family:Inter,system-ui,sans-serif} .h{font-family:Outfit,Inter,sans-serif;font-weight:700}
+  .mono{font-family:'Space Mono',ui-monospace,monospace}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:var(--dp-surface,#141B33)} .card{fill:var(--dp-card,#1C2442);stroke:var(--dp-border,#2C365C)}
+    .ink{fill:var(--dp-ink,#EEF0FA)} .mut{fill:var(--dp-muted,#8E96BA)} .ln{fill:var(--dp-line,#2E3860)}
+    .stk{stroke:var(--dp-line,#3A4570)} .addbg{fill:var(--dp-add,#163A2A)} .delbg{fill:var(--dp-del,#3D1D25)}
+  }
+</style><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A6CF7"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+<linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#4A6CF7"/><stop offset="1" stop-color="#22C55E"/></linearGradient></defs>
+<rect class="bg" width="1200" height="520" rx="28"/>
+<path d="M60 150H880" class="prs" stroke-width="4" fill="none"/>
+<path d="M880 150H1140" class="prs" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" fill="none"/>
+<circle cx="110" cy="150" r="11" class="card" stroke-width="3"/><circle cx="110" cy="150" r="6" class="pr"/><text x="110" y="120" text-anchor="middle" class="ink h" font-size="20">1978</text><text x="110" y="186" text-anchor="middle" class="mut" font-size="14">Texto original</text><circle cx="330" cy="150" r="11" class="card" stroke-width="3"/><circle cx="330" cy="150" r="6" class="pr"/><text x="330" y="120" text-anchor="middle" class="ink h" font-size="20">1992</text><text x="330" y="186" text-anchor="middle" class="mut" font-size="14">Art. 13.2</text><circle cx="550" cy="150" r="11" class="card" stroke-width="3"/><circle cx="550" cy="150" r="6" class="pr"/><text x="550" y="120" text-anchor="middle" class="ink h" font-size="20">2011</text><text x="550" y="186" text-anchor="middle" class="mut" font-size="14">Art. 135</text><circle cx="770" cy="150" r="11" class="card" stroke-width="3"/><circle cx="770" cy="150" r="6" class="pr"/><text x="770" y="120" text-anchor="middle" class="ink h" font-size="20">2024</text><text x="770" y="186" text-anchor="middle" class="mut" font-size="14">Art. 49</text>
+<text x="60" y="64" class="mut" font-size="15">Constitución Española, reformas aprobadas</text>
+<path d="M770 150c60 0 60 120 120 120H980" class="ses" stroke-width="4" fill="none"/>
+<path d="M980 270c60 0 60-120 120-120" class="acs" stroke-width="4" fill="none" stroke-dasharray="1 0"/>
+<circle cx="890" cy="270" r="8" class="se"/><circle cx="980" cy="270" r="8" class="se"/>
+<circle cx="1100" cy="150" r="13" class="ac"/><path d="M1093 150l5 5 9-10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1100" y="120" text-anchor="middle" class="ac h" font-size="18">Votada</text>
+<text x="890" y="304" class="se mono" font-size="13">propuesta/privacidad-digital</text>
+<path d="M770 150c60 0 60 230 120 230H1060" class="stk" stroke-width="3" fill="none" stroke-dasharray="6 7"/>
+<circle cx="900" cy="380" r="7" class="mut"/><circle cx="990" cy="380" r="7" class="mut"/><circle cx="1060" cy="380" r="7" class="pr"/>
+<text x="900" y="414" class="mut mono" font-size="13">propuesta/renta-basica, en debate</text>
+<rect class="card" x="60" y="250" width="640" height="210" rx="18"/>
+<text x="88" y="288" class="ink h" font-size="18">Art. 49, reforma de 2024</text><text x="672" y="288" text-anchor="end" class="mut mono" font-size="13">c3e1 07ad</text>
+<rect x="60" y="306" width="640" height="44" class="delbg"/><text x="80" y="334" class="rd mono" font-size="16">−</text>
+<text x="108" y="334" class="ink" font-size="16" opacity=".75">… a los disminuidos físicos, sensoriales y psíquicos …</text>
+<rect x="60" y="352" width="640" height="44" class="addbg"/><text x="80" y="380" class="ac mono" font-size="16">+</text>
+<text x="108" y="380" class="ink" font-size="16">… las personas con discapacidad …</text>
+<text x="88" y="432" class="mut" font-size="14">Quién lo propuso, por qué y con qué votos: todo queda vinculado a la versión.</text></svg>

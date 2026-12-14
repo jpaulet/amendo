@@ -41,7 +41,7 @@ export function GetStartedWizard({ onClose }: { onClose: () => void }) {
   const steps: WizardStep[] = [
     {
       id: "welcome",
-      title: "Bienvenido a Democracy Project",
+      title: "Bienvenido a Amendo",
       subtitle: "La plataforma de democracia participativa para España",
       content: (
         <div className="space-y-6">

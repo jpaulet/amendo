@@ -1,6 +1,7 @@
 {
   "name": "democracy-project",
   "version": "0.1.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -14,8 +15,11 @@
     "db:generate": "prisma generate",
     "db:reset": "prisma migrate reset",
     "test:vocdoni": "node --env-file=.env.local --import tsx --test test/vocdoni/*.test.ts",
-    "test": "npm run test:vocdoni",
-    "test:e2e": "node --env-file=.env.local --import tsx test/e2e-journey.ts"
+    "test:ai": "node --import tsx --test test/ai/*.test.ts",
+    "test:amendments": "node --env-file=.env.local --import tsx --test test/amendments/*.test.ts",
+    "test": "npm run test:ai && npm run test:amendments && npm run test:vocdoni",
+    "test:e2e": "node --env-file=.env.local --import tsx test/e2e-journey.ts",
+    "postinstall": "prisma generate"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"

@@ -10,7 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/constitution",
     "/dashboard",
     "/ai-lab",
-    "/pricing",
     "/about",
     "/how-it-works",
     "/faq",
@@ -18,7 +17,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/sign-in",
     "/sign-up",
     "/proposals/new",
-    "/solutions",
   ]
 
   return routes.map((route) => ({

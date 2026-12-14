@@ -5,7 +5,7 @@ import { Shield, Users, Eye, Heart, Scale, Globe, Image } from "lucide-react"
 
 export const metadata = createMetadata({
   title: "About",
-  description: "Democracy Project is a movement to put lawmaking power in the hands of citizens. Propose, discuss, and vote on the rules that shape your life.",
+  description: "Amendo is a movement to put lawmaking power in the hands of citizens. Propose, discuss, and vote on the rules that shape your life.",
   path: "/about",
 })
 
@@ -33,7 +33,7 @@ export default function AboutPage() {
                 <span className="text-primary">collective intelligence</span>
               </h1>
               <p className="text-lg text-muted-foreground leading-relaxed">
-                Democracy Project is more than software. It is a movement to reshape how democracies function —
+                Amendo is more than software. It is a movement to reshape how democracies function —
                 where every citizen can author, not just vote on, the rules that govern them.
               </p>
             </div>
@@ -241,7 +241,7 @@ export default function AboutPage() {
         <div className="container mx-auto px-4 max-w-4xl">
           <div className="text-center mb-16">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-4">Landscape</p>
-            <h2 className="display-heading mb-6">Why Democracy Project?</h2>
+            <h2 className="display-heading mb-6">Why Amendo?</h2>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               No other platform combines AI-powered policy translation + verified voting + seasonal governance + open-source + 1 person = 1 vote.
             </p>
@@ -258,7 +258,7 @@ export default function AboutPage() {
               <tbody className="divide-y divide-border">
                 {[
                   { name: "Decidim", strength: "Strong community", limit: "No AI, no verified voting" },
-                  { name: "Change.org", strength: "Massive scale", limit: "No legislative pipeline, symbolic only" },
+                  { name: "Change.org", strength: "Massive scale", limit: "Petitions, not collaborative drafting" },
                   { name: "Polis", strength: "Novel methodology", limit: "No proposal pipeline, no voting" },
                   { name: "Consul", strength: "EU adoption", limit: "No AI, limited voting" },
                   { name: "Aragon", strength: "Blockchain-native", limit: "Token-weighted, not 1p1v" },
@@ -270,7 +270,7 @@ export default function AboutPage() {
                   </tr>
                 ))}
                 <tr className="bg-foreground/5">
-                  <td className="p-4 font-bold">Democracy Project</td>
+                  <td className="p-4 font-bold">Amendo</td>
                   <td className="p-4 font-medium" colSpan={2}>AI + Verified Voting + Seasonal Governance + Open Source + 1 Person = 1 Vote</td>
                 </tr>
               </tbody>

@@ -1,5 +1,7 @@
 "use client"
 
+import { ProposalBallotView } from "@/components/proposal-ballot-view"
+import type { ProposalBallot } from "@/lib/proposal-ballot"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -23,6 +25,8 @@ import {
 } from "lucide-react"
 import { useAdmin } from "@/components/admin-provider"
 import { BindingBallot } from "@/components/binding-ballot"
+import { useI18n } from "@/lib/i18n/provider"
+import { categoryLabel } from "@/lib/categories"
 
 // ═══════════════════════════════════════════════════════════════════
 // TYPES — Legislative Operating System
@@ -165,6 +169,7 @@ interface ProposalData {
    * and unlabelled, hardcoded legislative analysis reads as if it were real.
    */
   metaIsDemo?: boolean
+  ballot?: ProposalBallot | null
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -472,6 +477,218 @@ const fallbackComments: Comment[] = [
   { id: "3", author: "Ana Torres", text: "¿Cómo interactuaría esto con las prestaciones por desempleo existentes?", time: "hace 1 día", upvotes: 8, aiSuggestion: null },
 ]
 
+// ═══════════════════════════════════════════════════════════════════
+// ENGLISH DEMO DOSSIER — same figures, translated for the `en` locale.
+// Official names of Spanish bodies and laws keep their Spanish acronym.
+// ═══════════════════════════════════════════════════════════════════
+
+const fallbackMetaEn: ProposalMeta = {
+  ...fallbackMeta,
+  executiveSummary: "A proposal to make a Universal Basic Income (UBI) a constitutional right, guaranteeing every citizen and legal resident over 18 an unconditional minimum income equal to the poverty line. Estimated cost: €20–25 bn a year (≈1.7% of GDP), funded through progressive tax reform. International evidence is favourable (Finland, Kenya, Canada). Citizen support: 28,453 votes in favour (84.2%).",
+  problem: "Spain's severe poverty rate is 12.4% (INE, 2025). Today's benefits are fragmented — the Minimum Living Income (IMV), regional subsidies, unemployment benefits, non-contributory pensions — each with different requirements, leaving gaps in coverage. 23% of people in poverty receive no benefit at all because of administrative complexity. Digitalisation and automation are creating job transitions the current system cannot absorb.",
+  currentLegalContext: "Constitutional framework: Art. 41 SC (public Social Security system), Art. 50 SC (pensions), Art. 148.1.20 SC (regional powers over social assistance). Laws in force: Law 19/2021 on the Minimum Living Income, Royal Legislative Decree 8/2015 (General Social Security Law), Law 58/2003 (General Tax Law). EU: European Pillar of Social Rights (Principle 14), Council Recommendation 2023/C 41/01 on adequate minimum income.",
+  objectives: [
+    { objective: "Eradicate severe poverty in Spain", measurable: "Cut the severe poverty rate from 12.4% to 5% within 5 years" },
+    { objective: "Simplify the social protection system", measurable: "Merge 7 current benefits into a single universal scheme" },
+    { objective: "Guarantee universal coverage", measurable: "100% of the adult population covered (vs. 34% under today's IMV)" },
+    { objective: "Close the administrative gap", measurable: "Non-take-up rate from 23% to < 3%" },
+  ],
+  legalChanges: [
+    {
+      law: "Spanish Constitution", article: "Art. 41", action: "modificar",
+      currentText: "The public authorities shall maintain a public Social Security system for all citizens, guaranteeing adequate social assistance and benefits in situations of hardship, especially in case of unemployment.",
+      proposedText: "The public authorities shall maintain a public Social Security system for all citizens and legal residents, guaranteeing adequate social assistance and benefits in situations of hardship. The right to an unconditional universal basic income is guaranteed as a core benefit of the system.",
+      justification: "Raising UBI to constitutional rank protects it from changes of government and creates an individual right enforceable in court.",
+    },
+    {
+      law: "Law 19/2021 (Minimum Living Income)", article: "Repealing provision", action: "derogar",
+      currentText: "Regulates the Minimum Living Income as a non-contributory Social Security benefit.",
+      proposedText: "Full repeal, with a 24-month transition to move beneficiaries to the UBI scheme.",
+      justification: "The IMV is absorbed into UBI. The transition ensures no current beneficiary loses cover.",
+    },
+    {
+      law: "General Tax Law (Law 58/2003)", article: "Art. 169.2", action: "modificar",
+      currentText: "Assets exempt from seizure under the Civil Procedure Act.",
+      proposedText: "The full Universal Basic Income amount is declared exempt from seizure.",
+      justification: "Full protection from seizure is needed for UBI to work as a constitutional subsistence minimum.",
+    },
+    {
+      law: "Workers' Statute (RDLeg 2/2015)", article: "Art. 26 bis (new)", action: "añadir",
+      proposedText: "Receipt of the Universal Basic Income shall be compatible with any employment and shall not count as earned income when setting the statutory minimum wage.",
+      justification: "Avoiding work disincentives and keeping UBI compatible with a job is key to the programme's economic viability.",
+    },
+  ],
+  economicImpact: {
+    estimatedCost: "€20–25 bn a year",
+    estimatedSavings: "€8.5 bn a year (IMV replaced, simpler administration, less fraud)",
+    requiredBudget: "Net cost: €11.5–16.5 bn a year (0.9–1.3% of GDP)",
+    fundingSources: [
+      "Income tax reform: top marginal rate from 47% to 52% on income > €300,000 (+€3.2 bn)",
+      "Wealth tax: broader base (> €3 m) (+€2.8 bn)",
+      "Financial transaction tax raised to 0.3% (+€1.5 bn)",
+      "Stronger digital services tax (+€0.9 bn)",
+      "Savings from simpler administration and removing duplication (+€2.1 bn)",
+      "Reallocating today's IMV budget and merged benefits (+€5.0 bn)",
+    ],
+    fiscalImpact: "Estimated net fiscal impact: €8.4 bn more revenue from tax reform, plus €8.5 bn saved through simplification. The consumption multiplier of UBI is estimated at 1.2x, returning a further €3–4 bn indirectly through VAT and income tax.",
+  },
+  adminImpact: {
+    responsibleBodies: [
+      { name: "Ministry of Inclusion, Social Security and Migration", role: "Design, coordination and oversight of the programme" },
+      { name: "INSS (National Social Security Institute)", role: "Day-to-day management of the benefit" },
+      { name: "AEAT (Tax Agency)", role: "Income checks and tax control" },
+      { name: "Regional governments (Social Services)", role: "Coordination with complementary regional benefits" },
+      { name: "SEPE (Public Employment Service)", role: "Moving unemployment-benefit recipients across" },
+    ],
+    processChanges: [
+      "A single UBI beneficiary register integrated with Social Security",
+      "Automatic monthly calculation and payment by matching Tax Agency and INSS data",
+      "No more IMV application and renewal procedures",
+      "Continuous auditing based on real-time tax data",
+    ],
+    newSystems: [
+      "RBU.es digital platform for citizens to check and manage their income",
+      "INSS–Tax Agency–regional interoperability API",
+      "Public monitoring dashboard with open data",
+      "Early-warning system for financial exclusion",
+    ],
+    humanResources: "1,200 INSS civil servants now working on the IMV are reassigned, with 3 months of training. No net new hiring is expected thanks to simpler administration.",
+  },
+  socialImpact: {
+    beneficiaries: [
+      { group: "People in severe poverty", count: "4.5 million", description: "Guaranteed income above the poverty line" },
+      { group: "Precarious workers", count: "2.8 million", description: "A safety net between jobs" },
+      { group: "Young people aged 18–30", count: "3.2 million", description: "Economic independence and the means to leave home" },
+      { group: "Single-parent families", count: "1.9 million", description: "Economic stability with a supplement for dependent children" },
+    ],
+    possibleHarmed: [
+      { group: "High earners (> €300,000)", description: "Tax burden up by 5 points", mitigation: "The increase applies only to marginal income above €300,000, not to wealth or the first €300,000" },
+      { group: "Regional minimum-income agencies", description: "Lose their role in managing minimum incomes", mitigation: "Refocused on complementary active social-inclusion services" },
+    ],
+    successIndicators: [
+      { indicator: "Severe poverty rate", target: "< 5% by 2031", method: "Living Conditions Survey (INE) — yearly" },
+      { indicator: "Coverage rate", target: "100% of eligible people", method: "INSS beneficiary register — monthly" },
+      { indicator: "Time to enrol", target: "< 48 hours from eligibility", method: "Automated INSS system — continuous" },
+      { indicator: "Employment impact", target: "Activity rate change < 2%", method: "Labour Force Survey (INE) — quarterly" },
+    ],
+  },
+  legalImpact: {
+    affectedLaws: [
+      { law: "Spanish Constitution", articles: "Art. 41", type: "Constitutional reform (Art. 167 SC)" },
+      { law: "Law 19/2021 (IMV)", articles: "Whole law", type: "Repeal with transition" },
+      { law: "Law 58/2003 (General Tax Law)", articles: "Art. 169", type: "Targeted amendment" },
+      { law: "RDLeg 2/2015 (Workers' Statute)", articles: "Art. 26 bis", type: "Addition" },
+      { law: "RDLeg 8/2015 (Social Security Law)", articles: "Arts. 274–280", type: "Adaptation" },
+      { law: "Law 39/2006 (Long-term care)", articles: "Additional provision", type: "Compatibility" },
+    ],
+    constitutionalConflicts: [
+      { article: "Art. 149.1.17 SC", risk: "As a Social Security benefit, UBI is an exclusive State power, but the regions hold powers over social assistance (148.1.20). A conflict of powers is possible.", severity: "media" },
+      { article: "Art. 31.1 SC", risk: "Funding through higher taxes could be challenged under the ability-to-pay principle if it affects the personal and family minimum.", severity: "baja" },
+      { article: "Art. 167–168 SC", risk: "Reforming Art. 41 follows Art. 167 (3/5 majority in each chamber). If it is held to affect Title I, Chapter II, Section 1, the stricter Art. 168 procedure would apply.", severity: "alta" },
+    ],
+    euCompatibility: {
+      status: "compatible",
+      details: "Aligned with the European Pillar of Social Rights (Principle 14: minimum income), Council Recommendation 2023/C 41/01 on adequate minimum income, and the Europe 2030 strategy. The European Commission supports guaranteed minimum-income schemes as a tool for social cohesion.",
+    },
+    constitutionalCompatibility: 0.72,
+  },
+  implementationPlan: [
+    { name: "Phase 0 — Legislative approval", description: "Parliamentary passage of the constitutional reform (Art. 41) and the related package (IMV repeal, tax-law and Workers' Statute changes).", timeline: "0–12 months", responsible: "Cortes Generales (Parliament)", milestones: ["Bill tabled (month 1)", "Council of State opinion (month 3)", "Debate and vote in Congress — 3/5 majority (months 6–8)", "Debate and vote in the Senate (months 9–10)", "Published in the Official Gazette (month 12)"], status: "pendiente" },
+    { name: "Phase 1 — Implementing regulations", description: "Royal Decree setting UBI's operational rules: amounts, frequency, automatic calculation and system interoperability.", timeline: "6–18 months", responsible: "Ministry of Inclusion + INSS + Tax Agency", milestones: ["Draft decree (month 6)", "Public consultation (months 8–10)", "Economic and Social Council report (month 12)", "Approved by the Council of Ministers (month 15)", "IT systems built (months 12–18)"], status: "pendiente" },
+    { name: "Phase 2 — Regional pilot", description: "Pilot in 3 regions (Andalusia, Catalonia, Valencia) with 50,000 beneficiaries. Impact evaluation and parameter tuning.", timeline: "12–24 months", responsible: "INSS + selected regions", milestones: ["Regions chosen and agreements signed (month 12)", "Pilot beneficiaries enrolled automatically (month 14)", "Interim evaluation report (month 18)", "Final pilot report with recommendations (month 24)"], status: "pendiente" },
+    { name: "Phase 3 — National roll-out", description: "Gradual extension nationwide: people in severe poverty first, then the whole eligible population.", timeline: "24–36 months", responsible: "INSS + Tax Agency", milestones: ["Live for people in severe poverty (month 24)", "Extended to precarious workers (month 28)", "Universal coverage (month 36)", "All IMV beneficiaries migrated (month 36)"], status: "pendiente" },
+    { name: "Phase 4 — Evaluation and consolidation", description: "Independent evaluation of economic, social and administrative impact. Amounts and parameters adjusted. Report to Parliament.", timeline: "36–48 months", responsible: "AIReF + Ministry + independent committee", milestones: ["Independent AIReF evaluation (month 36)", "Report to Parliament (month 40)", "Legislative adjustments if needed (months 42–48)", "System consolidated (month 48)"], status: "pendiente" },
+  ],
+  kpis: [
+    { metric: "Severe poverty rate", target: "< 5%", current: "12.4%", frequency: "Yearly (INE)" },
+    { metric: "Population coverage", target: "100%", current: "34% (IMV)", frequency: "Monthly" },
+    { metric: "Net cost / GDP", target: "< 1.3%", current: "N/A", frequency: "Yearly (budget)" },
+    { metric: "Average time to enrol", target: "< 48h", current: "3–6 months (IMV)", frequency: "Continuous" },
+    { metric: "Gini index", target: "2-point reduction", current: "33.0", frequency: "Yearly (Eurostat)" },
+    { metric: "Activity rate", target: "Change < 2%", current: "58.6%", frequency: "Quarterly (LFS)" },
+  ],
+  benchmarks: [
+    { country: "Finland", program: "Basic Income Experiment (2017-2018)", year: 2018, results: "Significant gains in well-being and mental health. No negative effect on employment: participants worked as many days as the control group.", source: "Kela (Finnish Social Insurance Institution)" },
+    { country: "Kenya", program: "GiveDirectly UBI Trial", year: 2020, results: "Net income up 30%, entrepreneurship up 20%, better nutrition and school attendance.", source: "MIT/Princeton — Banerjee et al. (2019)" },
+    { country: "Canada", program: "Ontario Basic Income Pilot (2017-2019)", year: 2019, results: "Better physical and mental health, 25% fewer emergency visits, more stable employment.", source: "Hamilton Community Foundation" },
+    { country: "Spain", program: "Minimum Living Income (2020–present)", year: 2020, results: "Reaches only 34% of the target population. Significant administrative barriers. Average decision time: 3–6 months.", source: "AIReF — IMV evaluation (2023)" },
+  ],
+  references: fallbackMeta.references.map((r) =>
+    r.title === "Evaluación del Ingreso Mínimo Vital" ? { ...r, title: "Evaluation of the Minimum Living Income" }
+    : r.title === "Pilar Europeo de Derechos Sociales — Plan de Acción" ? { ...r, title: "European Pillar of Social Rights — Action Plan", author: "European Commission" }
+    : r.title === "Encuesta de Condiciones de Vida 2024" ? { ...r, title: "Living Conditions Survey 2024" }
+    : r),
+  democraticLegitimacy: {
+    ...fallbackMeta.democraticLegitimacy,
+    geographicDiversity: fallbackMeta.democraticLegitimacy.geographicDiversity.map((g) => ({
+      ...g,
+      ccaa: ({ "Andalucía": "Andalusia", "Cataluña": "Catalonia", "C. Valenciana": "Valencia", "País Vasco": "Basque C.", "Otras CC.AA.": "Other regions" } as Record<string, string>)[g.ccaa] ?? g.ccaa,
+    })),
+    expertReviews: [
+      { expert: "Prof. Sara de la Rica", credential: "Professor of Economics, UPV/EHU — Director, ISEAK", assessment: "Economically viable with the proposed tax reforms. I recommend strengthening compatibility with employment to avoid poverty traps.", date: "20 Feb 2026" },
+      { expert: "Dr. Borja Barragué", credential: "Lecturer in Philosophy of Law, UAM — UBI specialist", assessment: "Legally sound. Art. 167 is the right route. I suggest a more detailed transitional provision for the period of coexistence with the IMV.", date: "25 Feb 2026" },
+    ],
+  },
+  labels: ["Social policy", "Taxation", "Welfare state", "Redistribution", "Social Security", "Social rights"],
+  qualityBreakdown: [
+    { dimension: "Legal feasibility", score: 72 },
+    { dimension: "Economic analysis", score: 85 },
+    { dimension: "Evidence", score: 88 },
+    { dimension: "Implementation plan", score: 75 },
+    { dimension: "Citizen support", score: 84 },
+    { dimension: "Legal drafting", score: 65 },
+  ],
+  supportGroups: ["Cáritas", "Oxfam Intermón", "UGT", "CCOO", "European Anti-Poverty Network", "EAPN Spain", "Economists Without Borders", "Platform for UBI"],
+  exportFormats: ["Draft bill", "Parliamentary amendment", "Non-legislative motion", "Citizens' Legislative Initiative", "Policy dossier (PDF)", "Open data (JSON)"],
+  votingQuestion: "Should an unconditional Universal Basic Income be established as a constitutional right for all citizens and legal residents of Spain?",
+}
+
+const fallbackProposalEn: ProposalData = {
+  ...fallbackProposal,
+  title: "Universal Basic Income Amendment",
+  description: "Establish a constitutional right to a basic income for every citizen, guaranteeing economic security and dignity for everyone regardless of their employment status.",
+  timeLeft: "23 days left",
+  legalText: `SECTION 1. Every citizen and legal resident shall have the right to receive a basic income sufficient to cover essential needs, including food, housing, healthcare and education.
+
+SECTION 2. The legislature shall establish and fund a Universal Basic Income programme within two years of ratification, setting the basic income at no less than the national poverty line.
+
+SECTION 3. The basic income shall be unconditional and non-withdrawable, and shall not affect eligibility for other social programmes during a five-year transition period. During the transition, current recipients of the Minimum Living Income shall receive whichever is higher: UBI or their current benefit.
+
+SECTION 4. This amendment shall be implemented through appropriate legislation and funded through progressive taxation as determined by the legislature.`,
+  meta: fallbackMetaEn,
+}
+
+const fallbackCommentsEn: Comment[] = [
+  {
+    id: "1", author: "María López",
+    text: "This is exactly what we need. But I think Section 1 should say it also covers legal residents, not just citizens.",
+    time: "2 hours ago", upvotes: 23,
+    aiSuggestion: {
+      status: "accepted", targetSection: "SECTION 1",
+      summary: "Extend coverage to legal residents as well as citizens",
+      diff: [
+        { type: "remove", text: "SECTION 1. Every citizen shall have the right to receive a basic income sufficient..." },
+        { type: "add", text: "SECTION 1. Every citizen and legal resident shall have the right to receive a basic income sufficient..." },
+      ],
+      acceptedBy: "Laura García", acceptedAt: "1 hour ago",
+    },
+  },
+  {
+    id: "2", author: "Carlos Ruiz",
+    text: "Section 3 needs more detail on how the transition works. What happens to people already receiving the IMV?",
+    time: "5 hours ago", upvotes: 15,
+    aiSuggestion: {
+      status: "pending", targetSection: "SECTION 3",
+      summary: "Spell out the transition for current IMV recipients",
+      diff: [
+        { type: "context", text: "SECTION 3. The basic income shall be unconditional and non-withdrawable, and shall not affect eligibility for other social programmes during a five-year transition period." },
+        { type: "add", text: "During the transition, current recipients of the Minimum Living Income (Law 19/2021) shall receive whichever is higher, UBI or their current benefit, while both systems are gradually merged." },
+      ],
+    },
+  },
+  { id: "3", author: "Ana Torres", text: "How would this interact with existing unemployment benefits?", time: "1 day ago", upvotes: 8, aiSuggestion: null },
+]
+
 const emptyMeta: ProposalMeta = { maturity: "idea", executiveSummary: "", problem: "", currentLegalContext: "", objectives: [], legalChanges: [], economicImpact: { estimatedCost: "", estimatedSavings: "", requiredBudget: "", fundingSources: [], fiscalImpact: "" }, adminImpact: { responsibleBodies: [], processChanges: [], newSystems: [], humanResources: "" }, socialImpact: { beneficiaries: [], possibleHarmed: [], successIndicators: [] }, legalImpact: { affectedLaws: [], constitutionalConflicts: [], euCompatibility: { status: "compatible", details: "" }, constitutionalCompatibility: 0 }, implementationPlan: [], kpis: [], benchmarks: [], references: [], democraticLegitimacy: { totalSupports: 0, totalContributors: 0, geographicDiversity: [], expertReviews: [], deliberationScore: 0 }, labels: [], qualityScore: 0, qualityBreakdown: [], supportGroups: [], contributors: [], exportFormats: [], votingQuestion: "" }
 
 const emptyProposal: ProposalData = { id: "0", title: "Propuesta no encontrada", description: "", category: "", upvotes: 0, downvotes: 0, author: "", createdAt: "", status: "draft", views: 0, comments: 0, legalText: "", country: "", meta: emptyMeta }
@@ -496,12 +713,14 @@ function MiniDiff({ diff }: { diff: AISuggestion["diff"] }) {
 }
 
 function LegalDiff({ change }: { change: LegalChange }) {
+  const { tx } = useI18n()
+  const actionEn: Record<LegalChange["action"], string> = { modificar: "amend", añadir: "add", derogar: "repeal" }
   return (
     <div className="font-mono text-xs leading-relaxed rounded-lg overflow-hidden border border-border bg-gray-950">
       <div className="px-3 py-1.5 bg-gray-900 border-b border-gray-800 text-gray-400 flex items-center gap-2">
         <GitBranch className="h-3 w-3" />
         <span>{change.law} — {change.article}</span>
-        <Badge className={`text-[9px] py-0 ml-auto ${change.action === "añadir" ? "bg-green-900/50 text-green-400" : change.action === "derogar" ? "bg-red-900/50 text-red-400" : "bg-blue-900/50 text-blue-400"}`}>{change.action}</Badge>
+        <Badge className={`text-[9px] py-0 ml-auto ${change.action === "añadir" ? "bg-green-900/50 text-green-400" : change.action === "derogar" ? "bg-red-900/50 text-red-400" : "bg-blue-900/50 text-blue-400"}`}>{tx(change.action, actionEn[change.action])}</Badge>
       </div>
       <div className="p-2.5 space-y-0">
         {change.currentText && (
@@ -516,7 +735,7 @@ function LegalDiff({ change }: { change: LegalChange }) {
         )}
       </div>
       <div className="px-3 py-1.5 bg-gray-900 border-t border-gray-800 text-gray-500 text-[10px]">
-        Justificación: {change.justification}
+        {tx("Justificación", "Rationale")}: {change.justification}
       </div>
     </div>
   )
@@ -536,15 +755,16 @@ function QualityRing({ score }: { score: number }) {
   )
 }
 
-const MATURITY_STAGES: { key: MaturityStage; label: string; icon: typeof CircleDot }[] = [
-  { key: "idea", label: "Idea", icon: Lightbulb },
-  { key: "borrador", label: "Borrador", icon: FileText },
-  { key: "estructurada", label: "Estructurada", icon: Workflow },
-  { key: "revisada", label: "Revisada", icon: ShieldCheck },
-  { key: "lista", label: "Lista", icon: Gavel },
+const MATURITY_STAGES: { key: MaturityStage; label: string; labelEn: string; icon: typeof CircleDot }[] = [
+  { key: "idea", label: "Idea", labelEn: "Idea", icon: Lightbulb },
+  { key: "borrador", label: "Borrador", labelEn: "Draft", icon: FileText },
+  { key: "estructurada", label: "Estructurada", labelEn: "Structured", icon: Workflow },
+  { key: "revisada", label: "Revisada", labelEn: "Reviewed", icon: ShieldCheck },
+  { key: "lista", label: "Lista", labelEn: "Ready", icon: Gavel },
 ]
 
 function MaturityBar({ current }: { current: MaturityStage }) {
+  const { tx } = useI18n()
   const idx = MATURITY_STAGES.findIndex((s) => s.key === current)
   return (
     <div className="flex items-center gap-0">
@@ -557,7 +777,7 @@ function MaturityBar({ current }: { current: MaturityStage }) {
               <div className={`w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${done ? "bg-primary/10 border-primary" : "border-muted"}`}>
                 <Icon className="h-3.5 w-3.5" />
               </div>
-              <span className="text-[9px] font-mono leading-none">{stage.label}</span>
+              <span className="text-[9px] font-mono leading-none">{tx(stage.label, stage.labelEn)}</span>
             </div>
             {i < MATURITY_STAGES.length - 1 && (
               <div className={`w-6 h-0.5 mt-[-12px] ${i < idx ? "bg-primary" : "bg-muted"}`} />
@@ -576,8 +796,11 @@ function MaturityBar({ current }: { current: MaturityStage }) {
 export default function ProposalDetailPage({ params }: { params: { id: string } }) {
   const { id } = params
   const { isPopulated } = useAdmin()
-  const [proposal, setProposal] = useState<ProposalData>(isPopulated ? fallbackProposal : emptyProposal)
-  const [commentsList, setCommentsList] = useState<Comment[]>(isPopulated ? fallbackComments : [])
+  const { locale, tx } = useI18n()
+  const en = locale === "en"
+  const demoProposal = en ? fallbackProposalEn : fallbackProposal
+  const [proposal, setProposal] = useState<ProposalData>(isPopulated ? demoProposal : emptyProposal)
+  const [commentsList, setCommentsList] = useState<Comment[]>(isPopulated ? (en ? fallbackCommentsEn : fallbackComments) : [])
   const [userVote, setUserVote] = useState<"up" | "down" | null>(null)
   const [loading, setLoading] = useState(true)
   const [newComment, setNewComment] = useState("")
@@ -597,7 +820,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
             // `meta` (the legislative dossier) has no API behind it yet, so a
             // real proposal still borrows the demo one. Flag that, rather than
             // letting hardcoded analysis read as this proposal's own.
-            setProposal({ ...fallbackProposal, ...data.proposal, metaIsDemo: !data.proposal.meta })
+            setProposal({ ...demoProposal, ...data.proposal, metaIsDemo: !data.proposal.meta })
           }
           if (data.comments) setCommentsList(data.comments)
           if (data.myVote) setUserVote(data.myVote === "UP" ? "up" : "down")
@@ -642,7 +865,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
     setSubmittingComment(true)
     setAnalyzingComment(true)
     const text = newComment, cid = String(Date.now())
-    setCommentsList((prev) => [...prev, { id: cid, author: "Tú", text, time: "Ahora mismo", upvotes: 0, aiSuggestion: null }])
+    setCommentsList((prev) => [...prev, { id: cid, author: tx("Tú", "You"), text, time: tx("Ahora mismo", "Just now"), upvotes: 0, aiSuggestion: null }])
     setNewComment("")
     setSubmittingComment(false)
     setTimeout(() => {
@@ -672,7 +895,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
     }
   }
 
-  const handleAcceptSuggestion = (cid: string) => setCommentsList((p) => p.map((c) => c.id === cid && c.aiSuggestion ? { ...c, aiSuggestion: { ...c.aiSuggestion, status: "accepted" as const, acceptedBy: "Tú", acceptedAt: "Ahora" } } : c))
+  const handleAcceptSuggestion = (cid: string) => setCommentsList((p) => p.map((c) => c.id === cid && c.aiSuggestion ? { ...c, aiSuggestion: { ...c.aiSuggestion, status: "accepted" as const, acceptedBy: tx("Tú", "You"), acceptedAt: tx("Ahora", "Now") } } : c))
   const handleRejectSuggestion = (cid: string) => setCommentsList((p) => p.map((c) => c.id === cid && c.aiSuggestion ? { ...c, aiSuggestion: { ...c.aiSuggestion, status: "rejected" as const } } : c))
   const handleCopyLink = () => { navigator.clipboard.writeText(window.location.href); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2000) }
 
@@ -689,7 +912,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
       <div className="container mx-auto px-4 max-w-7xl">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
-          <Link href="/proposals" className="hover:text-primary flex items-center gap-1"><ArrowLeft className="h-3.5 w-3.5" /> Propuestas</Link>
+          <Link href="/proposals" className="hover:text-primary flex items-center gap-1"><ArrowLeft className="h-3.5 w-3.5" /> {tx("Propuestas", "Proposals")}</Link>
           <ChevronRight className="h-3.5 w-3.5" />
           <span className="truncate">{proposal.title}</span>
         </div>
@@ -697,10 +920,9 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
         {/* ═══ HEADER BAR ═══ */}
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-3 flex-wrap">
-            <Badge variant="secondary">{proposal.category}</Badge>
-            {proposal.status === "trending" && <Badge className="bg-orange-500 text-white text-xs">Tendencia</Badge>}
+            <Badge variant="secondary">{categoryLabel(proposal.category, locale)}</Badge>
+            {proposal.status === "trending" && <Badge className="bg-orange-500 text-white text-xs">{tx("Tendencia", "Trending")}</Badge>}
             {proposal.timeLeft && <Badge variant="outline" className="text-xs text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-700"><Clock className="h-3 w-3 mr-1" />{proposal.timeLeft}</Badge>}
-            <Badge variant="outline" className="text-xs font-mono">v3.2</Badge>
           </div>
           <h1 className="font-heading text-2xl md:text-3xl font-bold mb-2">{proposal.title}</h1>
 
@@ -729,42 +951,46 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="flex items-center bg-muted/50 rounded-full p-1 gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => handleVote("up")} className={`h-10 px-4 rounded-full text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 ${userVote==="up"?"!bg-green-600 !text-white hover:!bg-green-700":""}`}><ThumbsUp className="h-4 w-4 mr-2" /> Apoyar ({proposal.upvotes})</Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleVote("down")} className={`h-10 px-4 rounded-full text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 ${userVote==="down"?"!bg-red-600 !text-white hover:!bg-red-700":""}`}><ThumbsDown className="h-4 w-4 mr-2" /> Rechazar ({proposal.downvotes})</Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleVote("up")} className={`h-10 px-4 rounded-full text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 ${userVote==="up"?"!bg-green-600 !text-white hover:!bg-green-700":""}`}><ThumbsUp className="h-4 w-4 mr-2" /> {tx("Apoyar", "Support")} ({proposal.upvotes})</Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleVote("down")} className={`h-10 px-4 rounded-full text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 ${userVote==="down"?"!bg-red-600 !text-white hover:!bg-red-700":""}`}><ThumbsDown className="h-4 w-4 mr-2" /> {tx("Rechazar", "Oppose")} ({proposal.downvotes})</Button>
                     </div>
-                    <div className="text-center"><div className="text-2xl font-heading font-bold text-primary">+{netVotes}</div><div className="text-[10px] text-muted-foreground">votos netos</div></div>
+                    <div className="text-center"><div className="text-2xl font-heading font-bold text-primary">+{netVotes}</div><div className="text-[10px] text-muted-foreground">{tx("votos netos", "net votes")}</div></div>
                   </div>
                   <div className="relative flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setShareOpen(!shareOpen)}><Share2 className="h-4 w-4 mr-1" /> Compartir</Button>
+                    <Button variant="outline" size="sm" onClick={() => setShareOpen(!shareOpen)}><Share2 className="h-4 w-4 mr-1" /> {tx("Compartir", "Share")}</Button>
                     {shareOpen && (
                       <div className="absolute top-full right-0 mt-2 bg-background border border-border rounded-lg shadow-lg z-50 py-2 min-w-[200px]">
                         {[
                           { label: "Twitter / X", action: () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(proposal.title)}&url=${encodeURIComponent(window.location.href)}`, "_blank") },
                           { label: "WhatsApp", action: () => window.open(`https://wa.me/?text=${encodeURIComponent(proposal.title+' '+window.location.href)}`, "_blank") },
                           { label: "Telegram", action: () => window.open(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(proposal.title)}`, "_blank") },
-                          { label: linkCopied ? "Enlace copiado" : "Copiar enlace", action: handleCopyLink },
+                          { label: linkCopied ? tx("Enlace copiado", "Link copied") : tx("Copiar enlace", "Copy link"), action: handleCopyLink },
                         ].map((i) => <button key={i.label} className="w-full text-left px-4 py-2 text-sm hover:bg-muted transition-colors cursor-pointer" onClick={() => { i.action(); setShareOpen(false) }}>{i.label}</button>)}
                       </div>
                     )}
                   </div>
                 </div>
                 <div className="mt-3 space-y-1">
-                  <div className="flex justify-between text-xs text-muted-foreground"><span>Aprobación</span><span>{upPct.toFixed(1)}%</span></div>
+                  <div className="flex justify-between text-xs text-muted-foreground"><span>{tx("Aprobación", "Approval")}</span><span>{upPct.toFixed(1)}%</span></div>
                   <div className="w-full bg-muted rounded-full h-2"><div className="bg-gradient-to-r from-brand-green to-emerald-400 h-2 rounded-full transition-all" style={{ width: `${upPct}%` }} /></div>
-                  <div className="flex justify-between text-[10px] text-muted-foreground"><span className="flex items-center gap-1"><Shield className="h-3 w-3" /> Verificado</span><span>{totalVotes.toLocaleString()} votos</span></div>
+                  <div className="flex justify-between text-[10px] text-muted-foreground"><span className="flex items-center gap-1"><Shield className="h-3 w-3" /> {tx("Verificado", "Verified")}</span><span>{totalVotes.toLocaleString(en ? "en-US" : "es-ES")} {tx("votos", "votes")}</span></div>
                 </div>
               </CardContent>
             </Card>
+
+            {/* Votación format generated when the proposal was written */}
+            {proposal.ballot && <ProposalBallotView ballot={proposal.ballot} category={proposal.category} />}
 
             {/* ══ TABBED DOSSIER ══ */}
             {proposal.metaIsDemo && (
               <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
                 <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-500" />
                 <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
-                  <strong>Contenido de demostración.</strong> El análisis legislativo que aparece a
-                  continuación (impacto, cambios legales, indicadores, revisiones de expertos) es un
-                  ejemplo ilustrativo y no corresponde a esta propuesta. Los votos, comentarios y la
-                  votación vinculante sí son reales.
+                  {en ? (
+                    <><strong>Demo content.</strong> The legislative analysis below (impact, legal changes, indicators, expert reviews) is an illustrative example and does not belong to this proposal. The votes, comments and binding ballot are real.</>
+                  ) : (
+                    <><strong>Contenido de demostración.</strong> El análisis legislativo que aparece a continuación (impacto, cambios legales, indicadores, revisiones de expertos) es un ejemplo ilustrativo y no corresponde a esta propuesta. Los votos, comentarios y la votación vinculante sí son reales.</>
+                  )}
                 </p>
               </div>
             )}
@@ -772,11 +998,11 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
             <Tabs defaultValue="resumen" className="w-full">
               <TabsList className="w-full justify-start overflow-x-auto flex-nowrap h-auto p-1 bg-muted/50">
                 {[
-                  { v: "resumen", l: "Resumen", i: FileText },
-                  { v: "legal", l: "Texto legal", i: Scale },
-                  { v: "impacto", l: "Impacto", i: TrendingUp },
-                  { v: "implementacion", l: "Implementación", i: Workflow },
-                  { v: "evidencia", l: "Evidencia", i: FlaskConical },
+                  { v: "resumen", l: tx("Resumen", "Summary"), i: FileText },
+                  { v: "legal", l: tx("Texto legal", "Legal text"), i: Scale },
+                  { v: "impacto", l: tx("Impacto", "Impact"), i: TrendingUp },
+                  { v: "implementacion", l: tx("Implementación", "Implementation"), i: Workflow },
+                  { v: "evidencia", l: tx("Evidencia", "Evidence"), i: FlaskConical },
                   { v: "debate", l: `Debate (${commentsList.length})`, i: MessageCircle },
                 ].map((t) => (
                   <TabsTrigger key={t.v} value={t.v} className="text-xs gap-1.5 whitespace-nowrap data-[state=active]:bg-background">
@@ -789,24 +1015,24 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
               <TabsContent value="resumen" className="space-y-6 mt-4">
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /> Resumen ejecutivo</h3>
+                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /> {tx("Resumen ejecutivo", "Executive summary")}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">{meta.executiveSummary}</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-500" /> Problema</h3>
+                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-500" /> {tx("Problema", "Problem")}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">{meta.problem}</p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><Target className="h-4 w-4 text-primary" /> Objetivos medibles</h3>
+                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><Target className="h-4 w-4 text-primary" /> {tx("Objetivos medibles", "Measurable objectives")}</h3>
                     <div className="space-y-3">
                       {meta.objectives.map((obj, i) => (
                         <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-muted/30">
                           <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5"><span className="text-[10px] font-mono font-bold text-primary">{i+1}</span></div>
-                          <div><p className="text-sm font-medium">{obj.objective}</p><p className="text-xs text-muted-foreground mt-0.5">Meta: {obj.measurable}</p></div>
+                          <div><p className="text-sm font-medium">{obj.objective}</p><p className="text-xs text-muted-foreground mt-0.5">{tx("Meta", "Target")}: {obj.measurable}</p></div>
                         </div>
                       ))}
                     </div>
@@ -814,7 +1040,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                 </Card>
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><BookOpen className="h-4 w-4 text-primary" /> Contexto legal actual</h3>
+                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><BookOpen className="h-4 w-4 text-primary" /> {tx("Contexto legal actual", "Current legal context")}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">{meta.currentLegalContext}</p>
                   </CardContent>
                 </Card>
@@ -822,7 +1048,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                 <Card className="border-2 border-orange-200 dark:border-orange-800/30 bg-orange-50/50 dark:bg-orange-900/10">
                   <CardContent className="p-5 flex items-start gap-3">
                     <Vote className="h-5 w-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5" />
-                    <div><h4 className="font-heading font-semibold text-sm mb-1">Pregunta de votación</h4><p className="text-sm italic text-muted-foreground">&ldquo;{meta.votingQuestion}&rdquo;</p></div>
+                    <div><h4 className="font-heading font-semibold text-sm mb-1">{tx("Pregunta de votación", "Ballot question")}</h4><p className="text-sm italic text-muted-foreground">&ldquo;{meta.votingQuestion}&rdquo;</p></div>
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -830,14 +1056,14 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
               {/* ── TAB: Texto legal + diffs ── */}
               <TabsContent value="legal" className="space-y-6 mt-4">
                 <Card>
-                  <CardHeader className="pb-3"><CardTitle className="font-heading flex items-center gap-2 text-base"><FileText className="h-5 w-5 text-primary" /> Texto legal consolidado</CardTitle></CardHeader>
+                  <CardHeader className="pb-3"><CardTitle className="font-heading flex items-center gap-2 text-base"><FileText className="h-5 w-5 text-primary" /> {tx("Texto legal consolidado", "Consolidated legal text")}</CardTitle></CardHeader>
                   <CardContent>
                     <div className="bg-muted/50 p-5 rounded-lg font-mono text-sm whitespace-pre-line border-l-4 border-primary leading-relaxed">{proposal.legalText}</div>
-                    <div className="flex items-center gap-2 mt-3"><Info className="h-3.5 w-3.5 text-muted-foreground" /><p className="text-xs text-muted-foreground">Versión consolidada con enmiendas aceptadas · Generado por IA · Marco jurídico español</p></div>
+                    <div className="flex items-center gap-2 mt-3"><Info className="h-3.5 w-3.5 text-muted-foreground" /><p className="text-xs text-muted-foreground">{tx("Versión consolidada con enmiendas aceptadas · Generado por IA · Marco jurídico español", "Consolidated with accepted amendments · AI-generated · Spanish legal framework")}</p></div>
                   </CardContent>
                 </Card>
                 <div>
-                  <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><GitBranch className="h-5 w-5 text-primary" /> Cambios legislativos propuestos ({meta.legalChanges.length})</h3>
+                  <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><GitBranch className="h-5 w-5 text-primary" /> {tx("Cambios legislativos propuestos", "Proposed legislative changes")} ({meta.legalChanges.length})</h3>
                   <div className="space-y-4">
                     {meta.legalChanges.map((change, i) => <LegalDiff key={i} change={change} />)}
                   </div>
@@ -845,27 +1071,27 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                 {/* Legal impact */}
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><Scale className="h-4 w-4 text-primary" /> Impacto legal</h3>
+                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><Scale className="h-4 w-4 text-primary" /> {tx("Impacto legal", "Legal impact")}</h3>
                     <div className="space-y-3">
                       <div>
-                        <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Leyes afectadas</p>
+                        <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{tx("Leyes afectadas", "Affected laws")}</p>
                         <div className="space-y-1.5">{meta.legalImpact.affectedLaws.map((l, i) => (
                           <div key={i} className="flex items-center justify-between text-xs p-2 rounded bg-muted/30"><span className="font-medium">{l.law} — {l.articles}</span><Badge variant="outline" className="text-[10px]">{l.type}</Badge></div>
                         ))}</div>
                       </div>
                       <Separator />
                       <div>
-                        <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Conflictos constitucionales</p>
+                        <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{tx("Conflictos constitucionales", "Constitutional conflicts")}</p>
                         <div className="space-y-2">{meta.legalImpact.constitutionalConflicts.map((c, i) => (
                           <div key={i} className="p-2.5 rounded-lg border border-border/50 bg-muted/20">
-                            <div className="flex items-center gap-2 mb-1"><Badge variant="outline" className={`text-[10px] py-0 ${c.severity==="alta"?"border-red-300 text-red-600":c.severity==="media"?"border-amber-300 text-amber-600":"border-gray-300 text-gray-600"}`}>{c.severity}</Badge><span className="text-[10px] font-mono text-muted-foreground">{c.article}</span></div>
+                            <div className="flex items-center gap-2 mb-1"><Badge variant="outline" className={`text-[10px] py-0 ${c.severity==="alta"?"border-red-300 text-red-600":c.severity==="media"?"border-amber-300 text-amber-600":"border-gray-300 text-gray-600"}`}>{en ? ({ alta: "high", media: "medium", baja: "low" } as const)[c.severity] : c.severity}</Badge><span className="text-[10px] font-mono text-muted-foreground">{c.article}</span></div>
                             <p className="text-xs text-muted-foreground">{c.risk}</p>
                           </div>
                         ))}</div>
                       </div>
                       <Separator />
                       <div>
-                        <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Compatibilidad UE</p>
+                        <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{tx("Compatibilidad UE", "EU compatibility")}</p>
                         <div className="flex items-center gap-2 mb-1"><Badge className={`text-[10px] ${meta.legalImpact.euCompatibility.status==="compatible"?"bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400":"bg-amber-100 text-amber-700"}`}><Globe className="h-3 w-3 mr-1" />{meta.legalImpact.euCompatibility.status.replace("_", " ")}</Badge></div>
                         <p className="text-xs text-muted-foreground">{meta.legalImpact.euCompatibility.details}</p>
                       </div>
@@ -879,12 +1105,12 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                 {/* Economic */}
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><Coins className="h-4 w-4 text-primary" /> Impacto económico</h3>
+                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><Coins className="h-4 w-4 text-primary" /> {tx("Impacto económico", "Economic impact")}</h3>
                     <div className="grid md:grid-cols-3 gap-4 mb-4">
                       {[
-                        { label: "Coste estimado", value: meta.economicImpact.estimatedCost, color: "text-red-600" },
-                        { label: "Ahorro estimado", value: meta.economicImpact.estimatedSavings, color: "text-green-600" },
-                        { label: "Presupuesto neto", value: meta.economicImpact.requiredBudget, color: "text-primary" },
+                        { label: tx("Coste estimado", "Estimated cost"), value: meta.economicImpact.estimatedCost, color: "text-red-600" },
+                        { label: tx("Ahorro estimado", "Estimated savings"), value: meta.economicImpact.estimatedSavings, color: "text-green-600" },
+                        { label: tx("Presupuesto neto", "Net budget"), value: meta.economicImpact.requiredBudget, color: "text-primary" },
                       ].map((s) => (
                         <div key={s.label} className="p-3 rounded-lg bg-muted/30 border border-border/50">
                           <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">{s.label}</p>
@@ -893,51 +1119,51 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                       ))}
                     </div>
                     <div className="mb-4">
-                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Fuentes de financiación</p>
+                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{tx("Fuentes de financiación", "Funding sources")}</p>
                       <ul className="space-y-1.5">{meta.economicImpact.fundingSources.map((f, i) => <li key={i} className="flex items-start gap-2 text-xs text-muted-foreground"><ChevronRight className="h-3 w-3 text-primary flex-shrink-0 mt-0.5" />{f}</li>)}</ul>
                     </div>
-                    <div className="p-3 rounded-lg bg-muted/20 border border-border/50"><p className="text-xs text-muted-foreground leading-relaxed"><span className="font-medium text-foreground">Impacto fiscal:</span> {meta.economicImpact.fiscalImpact}</p></div>
+                    <div className="p-3 rounded-lg bg-muted/20 border border-border/50"><p className="text-xs text-muted-foreground leading-relaxed"><span className="font-medium text-foreground">{tx("Impacto fiscal:", "Fiscal impact:")}</span> {meta.economicImpact.fiscalImpact}</p></div>
                   </CardContent>
                 </Card>
                 {/* Administrative */}
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><Building2 className="h-4 w-4 text-primary" /> Impacto administrativo</h3>
+                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><Building2 className="h-4 w-4 text-primary" /> {tx("Impacto administrativo", "Administrative impact")}</h3>
                     <div className="mb-4">
-                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Organismos responsables</p>
+                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{tx("Organismos responsables", "Responsible bodies")}</p>
                       <div className="space-y-1.5">{meta.adminImpact.responsibleBodies.map((b, i) => (
                         <div key={i} className="flex items-start gap-2 text-xs p-2 rounded bg-muted/30"><Landmark className="h-3 w-3 text-primary flex-shrink-0 mt-0.5" /><div><span className="font-medium">{b.name}</span><span className="text-muted-foreground"> — {b.role}</span></div></div>
                       ))}</div>
                     </div>
                     <div className="mb-4">
-                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Cambios en procesos</p>
+                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{tx("Cambios en procesos", "Process changes")}</p>
                       <ul className="space-y-1">{meta.adminImpact.processChanges.map((p, i) => <li key={i} className="text-xs text-muted-foreground flex items-start gap-2"><ChevronRight className="h-3 w-3 text-primary flex-shrink-0 mt-0.5" />{p}</li>)}</ul>
                     </div>
                     <div className="mb-4">
-                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Nuevos sistemas</p>
+                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{tx("Nuevos sistemas", "New systems")}</p>
                       <ul className="space-y-1">{meta.adminImpact.newSystems.map((s, i) => <li key={i} className="text-xs text-muted-foreground flex items-start gap-2"><Plus className="h-3 w-3 text-green-500 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                     </div>
-                    <div className="p-3 rounded-lg bg-muted/20 border border-border/50"><p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Recursos humanos:</span> {meta.adminImpact.humanResources}</p></div>
+                    <div className="p-3 rounded-lg bg-muted/20 border border-border/50"><p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">{tx("Recursos humanos:", "Staffing:")}</span> {meta.adminImpact.humanResources}</p></div>
                   </CardContent>
                 </Card>
                 {/* Social */}
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> Impacto social</h3>
+                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> {tx("Impacto social", "Social impact")}</h3>
                     <div className="mb-4">
-                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Beneficiarios</p>
+                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{tx("Beneficiarios", "Beneficiaries")}</p>
                       <div className="space-y-2">{meta.socialImpact.beneficiaries.map((b, i) => (
                         <div key={i} className="p-3 rounded-lg bg-green-50/50 dark:bg-green-900/10 border border-green-200/50 dark:border-green-800/20"><div className="flex items-center justify-between mb-1"><span className="text-xs font-medium">{b.group}</span><Badge variant="outline" className="text-[10px] font-mono">{b.count}</Badge></div><p className="text-xs text-muted-foreground">{b.description}</p></div>
                       ))}</div>
                     </div>
                     <div className="mb-4">
-                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Posibles perjudicados</p>
+                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{tx("Posibles perjudicados", "Who may lose out")}</p>
                       <div className="space-y-2">{meta.socialImpact.possibleHarmed.map((h, i) => (
-                        <div key={i} className="p-3 rounded-lg bg-red-50/50 dark:bg-red-900/10 border border-red-200/50 dark:border-red-800/20"><p className="text-xs font-medium mb-1">{h.group}</p><p className="text-xs text-muted-foreground">{h.description}</p><p className="text-xs text-green-700 dark:text-green-400 mt-1">Mitigación: {h.mitigation}</p></div>
+                        <div key={i} className="p-3 rounded-lg bg-red-50/50 dark:bg-red-900/10 border border-red-200/50 dark:border-red-800/20"><p className="text-xs font-medium mb-1">{h.group}</p><p className="text-xs text-muted-foreground">{h.description}</p><p className="text-xs text-green-700 dark:text-green-400 mt-1">{tx("Mitigación", "Mitigation")}: {h.mitigation}</p></div>
                       ))}</div>
                     </div>
                     <div>
-                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">Indicadores de éxito</p>
+                      <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{tx("Indicadores de éxito", "Success indicators")}</p>
                       <div className="space-y-1.5">{meta.socialImpact.successIndicators.map((s, i) => (
                         <div key={i} className="flex items-center justify-between text-xs p-2 rounded bg-muted/30"><span>{s.indicator}</span><div className="flex items-center gap-2"><Badge variant="outline" className="text-[10px] font-mono">{s.target}</Badge><span className="text-[10px] text-muted-foreground">{s.method}</span></div></div>
                       ))}</div>
@@ -950,7 +1176,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
               <TabsContent value="implementacion" className="space-y-6 mt-4">
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><Workflow className="h-4 w-4 text-primary" /> Plan de implementación</h3>
+                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><Workflow className="h-4 w-4 text-primary" /> {tx("Plan de implementación", "Implementation plan")}</h3>
                     <div className="space-y-6">
                       {meta.implementationPlan.map((phase, i) => (
                         <div key={i} className="relative pl-8 pb-6 border-l-2 border-border last:border-transparent last:pb-0">
@@ -967,13 +1193,13 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                 </Card>
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" /> KPIs de seguimiento</h3>
+                    <h3 className="font-heading font-semibold text-base mb-3 flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" /> {tx("KPIs de seguimiento", "Tracking KPIs")}</h3>
                     <div className="space-y-2.5">{meta.kpis.map((kpi, i) => (
                       <div key={i} className="p-3 rounded-lg bg-muted/30 border border-border/50">
                         <div className="flex items-center justify-between mb-1"><span className="text-xs font-medium">{kpi.metric}</span><Badge variant="outline" className="text-[10px] font-mono font-semibold">{kpi.target}</Badge></div>
                         <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                          {kpi.current && <span>Actual: <span className="font-mono">{kpi.current}</span></span>}
-                          <span>Frecuencia: {kpi.frequency}</span>
+                          {kpi.current && <span>{tx("Actual", "Current")}: <span className="font-mono">{kpi.current}</span></span>}
+                          <span>{tx("Frecuencia", "Frequency")}: {kpi.frequency}</span>
                         </div>
                       </div>
                     ))}</div>
@@ -985,19 +1211,19 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
               <TabsContent value="evidencia" className="space-y-6 mt-4">
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><Globe className="h-4 w-4 text-primary" /> Benchmark internacional</h3>
+                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><Globe className="h-4 w-4 text-primary" /> {tx("Benchmark internacional", "International benchmarks")}</h3>
                     <div className="space-y-3">{meta.benchmarks.map((b, i) => (
                       <div key={i} className="p-4 rounded-xl border border-border bg-muted/20">
                         <div className="flex items-center gap-2 mb-2"><Badge variant="outline" className="text-[10px] font-mono">{b.country}</Badge><span className="text-xs font-medium">{b.program}</span><span className="text-[10px] text-muted-foreground ml-auto">{b.year}</span></div>
                         <p className="text-xs text-muted-foreground leading-relaxed">{b.results}</p>
-                        <p className="text-[10px] text-muted-foreground mt-2">Fuente: {b.source}</p>
+                        <p className="text-[10px] text-muted-foreground mt-2">{tx("Fuente", "Source")}: {b.source}</p>
                       </div>
                     ))}</div>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-5">
-                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><GraduationCap className="h-4 w-4 text-primary" /> Referencias</h3>
+                    <h3 className="font-heading font-semibold text-base mb-4 flex items-center gap-2"><GraduationCap className="h-4 w-4 text-primary" /> {tx("Referencias", "References")}</h3>
                     <div className="space-y-2">{meta.references.map((r, i) => (
                       <div key={i} className="flex items-start gap-3 p-2.5 rounded-lg bg-muted/30">
                         <Badge variant="outline" className="text-[10px] py-0 shrink-0 mt-0.5">{r.type}</Badge>
@@ -1016,7 +1242,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
               <TabsContent value="debate" className="space-y-4 mt-4">
                 <div className="flex items-start gap-2.5 p-3 rounded-lg bg-primary/5 border border-primary/10 text-xs text-muted-foreground">
                   <Sparkles className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                  <div><p className="font-medium text-foreground text-sm mb-0.5">Comentarios inteligentes</p><p>La IA analiza cada comentario y sugiere modificaciones al texto legal (Pull Request). El autor acepta o rechaza. Cada contribución queda atribuida al autor del comentario.</p></div>
+                  <div><p className="font-medium text-foreground text-sm mb-0.5">{tx("Comentarios inteligentes", "Smart comments")}</p><p>{tx("La IA analiza cada comentario y sugiere modificaciones al texto legal (Pull Request). El autor acepta o rechaza. Cada contribución queda atribuida al autor del comentario.", "The AI reads each comment and suggests a change to the legal text (a pull request). The author accepts or rejects it, and every contribution is credited to the commenter.")}</p></div>
                 </div>
                 {commentsList.map((comment) => (
                   <div key={comment.id} className="border border-border rounded-xl overflow-hidden">
@@ -1026,12 +1252,12 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <span className="font-semibold text-sm">{comment.author}</span>
                           <span className="text-[10px] text-muted-foreground">{comment.time}</span>
-                          {comment.aiSuggestion && <Badge variant="outline" className={`text-[10px] ${comment.aiSuggestion.status==="accepted"?"border-green-300 text-green-700 dark:text-green-400":comment.aiSuggestion.status==="rejected"?"border-red-300 text-red-700 dark:text-red-400":"border-amber-300 text-amber-700 dark:text-amber-400"}`}><GitPullRequest className="h-3 w-3 mr-1" />{comment.aiSuggestion.status==="accepted"?"PR aceptado":comment.aiSuggestion.status==="rejected"?"PR rechazado":"PR pendiente"}</Badge>}
+                          {comment.aiSuggestion && <Badge variant="outline" className={`text-[10px] ${comment.aiSuggestion.status==="accepted"?"border-green-300 text-green-700 dark:text-green-400":comment.aiSuggestion.status==="rejected"?"border-red-300 text-red-700 dark:text-red-400":"border-amber-300 text-amber-700 dark:text-amber-400"}`}><GitPullRequest className="h-3 w-3 mr-1" />{comment.aiSuggestion.status==="accepted"?tx("PR aceptado", "PR accepted"):comment.aiSuggestion.status==="rejected"?tx("PR rechazado", "PR rejected"):tx("PR pendiente", "PR pending")}</Badge>}
                         </div>
                         <p className="text-sm text-muted-foreground leading-relaxed">{comment.text}</p>
                         <div className="flex items-center gap-2 mt-2">
                           <Button variant="ghost" size="sm" className="h-6 text-xs text-green-700 dark:text-green-400"><ThumbsUp className="h-3 w-3 mr-1" />{comment.upvotes}</Button>
-                          <Button variant="ghost" size="sm" className="h-6 text-xs">Responder</Button>
+                          <Button variant="ghost" size="sm" className="h-6 text-xs">{tx("Responder", "Reply")}</Button>
                         </div>
                       </div>
                     </div>
@@ -1040,16 +1266,16 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                         <div className="flex items-start gap-2.5 mb-2.5">
                           <GitMerge className={`h-4 w-4 flex-shrink-0 mt-0.5 ${comment.aiSuggestion.status==="accepted"?"text-green-600":comment.aiSuggestion.status==="rejected"?"text-red-600":"text-amber-600"}`} />
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-2 flex-wrap"><p className="text-xs font-medium"><span className="text-muted-foreground">Sugerencia IA →</span> {comment.aiSuggestion.targetSection}</p>{comment.aiSuggestion.status==="accepted"&&<span className="text-[10px] text-green-600 dark:text-green-400 font-mono">Aceptado por {comment.aiSuggestion.acceptedBy} · {comment.aiSuggestion.acceptedAt}</span>}</div>
+                            <div className="flex items-center justify-between gap-2 flex-wrap"><p className="text-xs font-medium"><span className="text-muted-foreground">{tx("Sugerencia IA →", "AI suggestion →")}</span> {comment.aiSuggestion.targetSection}</p>{comment.aiSuggestion.status==="accepted"&&<span className="text-[10px] text-green-600 dark:text-green-400 font-mono">{tx("Aceptado por", "Accepted by")} {comment.aiSuggestion.acceptedBy} · {comment.aiSuggestion.acceptedAt}</span>}</div>
                             <p className="text-xs text-muted-foreground mt-0.5">{comment.aiSuggestion.summary}</p>
                           </div>
                         </div>
                         <MiniDiff diff={comment.aiSuggestion.diff} />
-                        <div className="flex items-center gap-1.5 mt-2.5 text-[10px] text-muted-foreground font-mono"><Users className="h-3 w-3" /> Contribución de {comment.author}</div>
+                        <div className="flex items-center gap-1.5 mt-2.5 text-[10px] text-muted-foreground font-mono"><Users className="h-3 w-3" /> {tx("Contribución de", "Contributed by")} {comment.author}</div>
                         {comment.aiSuggestion.status==="pending"&&(
                           <div className="flex gap-2 mt-3">
-                            <Button size="sm" variant="outline" onClick={() => handleAcceptSuggestion(comment.id)} className="text-xs h-7 text-green-700 border-green-300 hover:bg-green-50 cursor-pointer"><CheckCircle2 className="h-3 w-3 mr-1" /> Aceptar PR</Button>
-                            <Button size="sm" variant="outline" onClick={() => handleRejectSuggestion(comment.id)} className="text-xs h-7 text-red-700 border-red-300 hover:bg-red-50 cursor-pointer"><XCircle className="h-3 w-3 mr-1" /> Rechazar</Button>
+                            <Button size="sm" variant="outline" onClick={() => handleAcceptSuggestion(comment.id)} className="text-xs h-7 text-green-700 border-green-300 hover:bg-green-50 cursor-pointer"><CheckCircle2 className="h-3 w-3 mr-1" /> {tx("Aceptar PR", "Accept PR")}</Button>
+                            <Button size="sm" variant="outline" onClick={() => handleRejectSuggestion(comment.id)} className="text-xs h-7 text-red-700 border-red-300 hover:bg-red-50 cursor-pointer"><XCircle className="h-3 w-3 mr-1" /> {tx("Rechazar", "Reject")}</Button>
                           </div>
                         )}
                       </div>
@@ -1057,11 +1283,11 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                   </div>
                 ))}
                 <div className="pt-4 border-t">
-                  <div className="flex items-start gap-2 mb-2 text-xs text-muted-foreground"><Sparkles className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" /><span>Si tu comentario sugiere un cambio, la IA generará una propuesta de modificación (PR).</span></div>
-                  <textarea placeholder="Añade tu perspectiva..." value={newComment} onChange={(e) => setNewComment(e.target.value)} className="w-full p-3 bg-white dark:bg-background border border-input rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring" rows={3} />
+                  <div className="flex items-start gap-2 mb-2 text-xs text-muted-foreground"><Sparkles className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" /><span>{tx("Si tu comentario sugiere un cambio, la IA generará una propuesta de modificación (PR).", "If your comment suggests a change, the AI will draft a proposed edit (PR).")}</span></div>
+                  <textarea placeholder={tx("Añade tu perspectiva...", "Add your perspective...")} value={newComment} onChange={(e) => setNewComment(e.target.value)} className="w-full p-3 bg-white dark:bg-background border border-input rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring" rows={3} />
                   <div className="flex items-center justify-between mt-2">
-                    {analyzingComment && <div className="flex items-center gap-1.5 text-xs text-primary"><Loader2 className="h-3 w-3 animate-spin" /> IA analizando...</div>}
-                    <div className="ml-auto"><Button size="sm" onClick={handlePostComment} disabled={submittingComment||!newComment.trim()} className="cursor-pointer">{submittingComment ? "Publicando..." : "Publicar"}</Button></div>
+                    {analyzingComment && <div className="flex items-center gap-1.5 text-xs text-primary"><Loader2 className="h-3 w-3 animate-spin" /> {tx("IA analizando...", "AI analysing...")}</div>}
+                    <div className="ml-auto"><Button size="sm" onClick={handlePostComment} disabled={submittingComment||!newComment.trim()} className="cursor-pointer">{submittingComment ? tx("Publicando...", "Posting...") : tx("Publicar", "Post")}</Button></div>
                   </div>
                 </div>
               </TabsContent>
@@ -1078,7 +1304,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
               <CardContent className="p-4">
                 <div className="flex items-center gap-4 mb-3">
                   <QualityRing score={meta.qualityScore} />
-                  <div><p className="font-heading font-semibold text-sm">Calidad legislativa</p><p className="text-[10px] text-muted-foreground font-mono">{meta.qualityScore >= 70 ? "Alta" : meta.qualityScore >= 40 ? "Media" : "Baja"} · {meta.qualityBreakdown.length} dimensiones</p></div>
+                  <div><p className="font-heading font-semibold text-sm">{tx("Calidad legislativa", "Legislative quality")}</p><p className="text-[10px] text-muted-foreground font-mono">{meta.qualityScore >= 70 ? tx("Alta", "High") : meta.qualityScore >= 40 ? tx("Media", "Medium") : tx("Baja", "Low")} · {meta.qualityBreakdown.length} {tx("dimensiones", "dimensions")}</p></div>
                 </div>
                 <div className="space-y-2">
                   {meta.qualityBreakdown.map((d) => (
@@ -1090,7 +1316,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
                 </div>
                 <Separator className="my-3" />
                 <div>
-                  <div className="flex justify-between text-[10px] font-mono text-muted-foreground mb-1"><span>Compatibilidad constitucional</span><span>{Math.round(meta.legalImpact.constitutionalCompatibility*100)}%</span></div>
+                  <div className="flex justify-between text-[10px] font-mono text-muted-foreground mb-1"><span>{tx("Compatibilidad constitucional", "Constitutional compatibility")}</span><span>{Math.round(meta.legalImpact.constitutionalCompatibility*100)}%</span></div>
                   <div className="w-full bg-muted rounded-full h-1.5"><div className={`h-1.5 rounded-full ${meta.legalImpact.constitutionalCompatibility>=0.7?"bg-green-500":meta.legalImpact.constitutionalCompatibility>=0.4?"bg-amber-500":"bg-red-500"}`} style={{width:`${meta.legalImpact.constitutionalCompatibility*100}%`}} /></div>
                 </div>
               </CardContent>
@@ -1099,13 +1325,13 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
             {/* Democratic legitimacy */}
             <Card>
               <CardContent className="p-4">
-                <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5"><Megaphone className="h-3.5 w-3.5" /> Legitimidad democrática</h3>
+                <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5"><Megaphone className="h-3.5 w-3.5" /> {tx("Legitimidad democrática", "Democratic legitimacy")}</h3>
                 <div className="grid grid-cols-3 gap-2 mb-3">
-                  <div className="text-center p-2 rounded bg-muted/30"><p className="font-heading font-bold text-sm">{meta.democraticLegitimacy.totalSupports.toLocaleString()}</p><p className="text-[9px] text-muted-foreground">Apoyos</p></div>
-                  <div className="text-center p-2 rounded bg-muted/30"><p className="font-heading font-bold text-sm">{meta.democraticLegitimacy.totalContributors}</p><p className="text-[9px] text-muted-foreground">Contribuidores</p></div>
-                  <div className="text-center p-2 rounded bg-muted/30"><p className="font-heading font-bold text-sm">{meta.democraticLegitimacy.deliberationScore}</p><p className="text-[9px] text-muted-foreground">Deliberación</p></div>
+                  <div className="text-center p-2 rounded bg-muted/30"><p className="font-heading font-bold text-sm">{meta.democraticLegitimacy.totalSupports.toLocaleString(en ? "en-US" : "es-ES")}</p><p className="text-[9px] text-muted-foreground">{tx("Apoyos", "Supporters")}</p></div>
+                  <div className="text-center p-2 rounded bg-muted/30"><p className="font-heading font-bold text-sm">{meta.democraticLegitimacy.totalContributors}</p><p className="text-[9px] text-muted-foreground">{tx("Contribuidores", "Contributors")}</p></div>
+                  <div className="text-center p-2 rounded bg-muted/30"><p className="font-heading font-bold text-sm">{meta.democraticLegitimacy.deliberationScore}</p><p className="text-[9px] text-muted-foreground">{tx("Deliberación", "Deliberation")}</p></div>
                 </div>
-                <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-1.5">Distribución geográfica</p>
+                <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-1.5">{tx("Distribución geográfica", "Support by region")}</p>
                 <div className="space-y-1">{meta.democraticLegitimacy.geographicDiversity.map((g) => {
                   const pct = (g.supports / meta.democraticLegitimacy.totalSupports) * 100
                   return (
@@ -1119,7 +1345,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
             {meta.democraticLegitimacy.expertReviews.length > 0 && (
               <Card>
                 <CardContent className="p-4">
-                  <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5" /> Revisión por expertos</h3>
+                  <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5" /> {tx("Revisión por expertos", "Expert review")}</h3>
                   <div className="space-y-3">{meta.democraticLegitimacy.expertReviews.map((r, i) => (
                     <div key={i} className="p-3 rounded-lg bg-muted/30 border border-border/50">
                       <div className="flex items-center gap-2 mb-1.5"><Avatar className="h-5 w-5"><AvatarFallback className="text-[9px] bg-primary/10 text-primary">{r.expert.charAt(0)}</AvatarFallback></Avatar><div><p className="text-xs font-medium">{r.expert}</p><p className="text-[10px] text-muted-foreground">{r.credential}</p></div></div>
@@ -1134,7 +1360,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
             {/* Tags */}
             <Card>
               <CardContent className="p-4">
-                <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> Etiquetas</h3>
+                <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> {tx("Etiquetas", "Tags")}</h3>
                 <div className="flex flex-wrap gap-1.5">{meta.labels.map((l) => <Badge key={l} variant="outline" className="text-xs">{l}</Badge>)}</div>
               </CardContent>
             </Card>
@@ -1143,7 +1369,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
             {meta.supportGroups.length > 0 && (
               <Card>
                 <CardContent className="p-4">
-                  <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> Grupos de apoyo</h3>
+                  <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> {tx("Grupos de apoyo", "Supporting groups")}</h3>
                   <div className="flex flex-wrap gap-1.5">{meta.supportGroups.map((g) => <Badge key={g} variant="secondary" className="text-xs">{g}</Badge>)}</div>
                 </CardContent>
               </Card>
@@ -1152,12 +1378,12 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
             {/* Contributors */}
             <Card>
               <CardContent className="p-4">
-                <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5"><GitBranch className="h-3.5 w-3.5" /> Contribuciones ({meta.contributors.length})</h3>
+                <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5"><GitBranch className="h-3.5 w-3.5" /> {tx("Contribuciones", "Contributions")} ({meta.contributors.length})</h3>
                 <div className="space-y-2">{meta.contributors.map((c, i) => (
                   <div key={i} className="flex items-center gap-2.5">
                     <Avatar className="h-5 w-5"><AvatarFallback className="text-[9px] bg-primary/10 text-primary">{c.name.charAt(0)}</AvatarFallback></Avatar>
                     <div className="flex-1 min-w-0"><p className="text-xs font-medium truncate">{c.name}</p><p className="text-[10px] text-muted-foreground">{c.date}</p></div>
-                    <Badge variant="outline" className={`text-[10px] py-0 ${c.type==="autor"?"border-primary/30 text-primary":c.type==="experto"?"border-purple-300 text-purple-600":c.type==="revisor"?"border-blue-300 text-blue-600":c.type==="enmienda"?"border-green-300 text-green-600":"border-gray-300 text-gray-500"}`}>{c.type}</Badge>
+                    <Badge variant="outline" className={`text-[10px] py-0 ${c.type==="autor"?"border-primary/30 text-primary":c.type==="experto"?"border-purple-300 text-purple-600":c.type==="revisor"?"border-blue-300 text-blue-600":c.type==="enmienda"?"border-green-300 text-green-600":"border-gray-300 text-gray-500"}`}>{en ? ({ autor: "author", revisor: "reviewer", experto: "expert", enmienda: "amendment", comentario: "comment" } as const)[c.type] : c.type}</Badge>
                   </div>
                 ))}</div>
               </CardContent>
@@ -1166,7 +1392,7 @@ export default function ProposalDetailPage({ params }: { params: { id: string } 
             {/* Export */}
             <Card>
               <CardContent className="p-4">
-                <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5"><Download className="h-3.5 w-3.5" /> Exportar como</h3>
+                <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2.5 flex items-center gap-1.5"><Download className="h-3.5 w-3.5" /> {tx("Exportar como", "Export as")}</h3>
                 <div className="grid grid-cols-2 gap-1.5">{meta.exportFormats.map((f) => (
                   <Button key={f} variant="outline" size="sm" className="text-[10px] h-7 justify-start cursor-pointer"><Download className="h-3 w-3 mr-1" />{f}</Button>
                 ))}</div>

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { getCategoryById } from "@/lib/categories"
 import { ArrowLeft, ChevronRight, Plus } from "lucide-react"
 import { useAdmin } from "@/components/admin-provider"
+import { useLiveProposals } from "@/hooks/use-live-proposals"
 
 const mockProposals = [
   {
@@ -27,7 +28,10 @@ export default function CategoryPage({ params }: { params: { id: string } }) {
   const { id } = params
   const category = getCategoryById(id)
   const { isPopulated } = useAdmin()
-  const proposals = isPopulated ? mockProposals : []
+  const live = useLiveProposals(category ? { sort: "hot", limit: 50, category: id } : null)
+  // Real proposals once the database has any; the demo set only in demo mode.
+  const proposals = live.proposals.length ? live.proposals : isPopulated ? mockProposals : []
+  const count = live.total || (isPopulated ? category?.proposals ?? 0 : 0)
 
   if (!category) {
     return (
@@ -56,7 +60,7 @@ export default function CategoryPage({ params }: { params: { id: string } }) {
               <h1 className="font-heading text-3xl md:text-4xl font-bold">{category.name}</h1>
             </div>
             <p className="text-muted-foreground">{category.description}</p>
-            <Badge variant="outline" className="mt-2 text-xs">{category.proposals} propuestas</Badge>
+            <Badge variant="outline" className="mt-2 text-xs">{count === 1 ? "1 propuesta" : `${count} propuestas`}</Badge>
           </div>
           <Link href="/proposals/new">
             <Button className="bg-foreground text-background hover:bg-foreground/90 shrink-0 cursor-pointer">

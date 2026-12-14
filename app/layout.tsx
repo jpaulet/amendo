@@ -12,6 +12,7 @@ import { AdminProvider } from "@/components/admin-provider"
 import { AdminBar } from "@/components/admin-bar"
 import { AdminLayoutWrapper } from "@/components/admin-layout-wrapper"
 import { I18nProvider } from "@/lib/i18n/provider"
+import { getServerLocale } from "@/lib/i18n/server"
 
 const inter = Inter({
   subsets: ["latin"],
@@ -25,34 +26,48 @@ const outfit = Outfit({
   display: "swap",
 })
 
-export const metadata: Metadata = {
-  title: "Democracy Project — GitHub for Laws. Wikipedia for Democracy.",
-  description:
-    "A civic platform where citizens propose, discuss, and vote on the laws that govern them. AI-powered policy translation, verified anonymous voting, and full transparency. Open source.",
-  keywords: [
-    "digital voting",
-    "civic participation",
-    "democracy",
-    "civic tech",
-    "constitutional amendments",
-    "AI legal drafting",
-    "participatory democracy",
-    "citizen engagement",
-  ],
-  openGraph: {
-    title: "Democracy Project — GitHub for Laws. Wikipedia for Democracy.",
-    description: "A civic platform where citizens propose, discuss, and vote on the laws that govern them. AI-powered, verified, transparent, open source.",
-    type: "website",
-  },
+const KEYWORDS = [
+  "digital voting",
+  "civic participation",
+  "democracy",
+  "civic tech",
+  "constitutional amendments",
+  "AI legal drafting",
+  "participatory democracy",
+  "citizen engagement",
+]
+
+export function generateMetadata(): Metadata {
+  const en = getServerLocale() === "en"
+  const title = en
+    ? "Amendo — GitHub for laws. Wikipedia for democracy."
+    : "Amendo — GitHub para las leyes. Wikipedia para la democracia."
+  return {
+    title,
+    description: en
+      ? "An open platform to propose, debate and vote on changes to the rules that affect us. Every amendment with its history, its debate and its vote. Open source."
+      : "Plataforma abierta para proponer, debatir y votar cambios en las normas que nos afectan. Cada enmienda con su historial, su debate y su votación. Código abierto.",
+    keywords: KEYWORDS,
+    openGraph: {
+      title,
+      description: en
+        ? "Propose, debate and vote on changes to the rules that affect us."
+        : "Propón, debate y vota cambios en las normas que nos afectan.",
+      siteName: "Amendo",
+      locale: en ? "en_GB" : "es_ES",
+      type: "website",
+    },
+  }
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = getServerLocale()
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${outfit.variable}`}>
+    <html lang={locale} suppressHydrationWarning className={`${inter.variable} ${outfit.variable}`}>
       <body className="font-sans antialiased">
         <NextAuthProvider>
           <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <I18nProvider>
+          <I18nProvider initialLocale={locale}>
             <AdminProvider>
               <AppProvider>
                 <AuthProvider>

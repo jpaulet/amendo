@@ -1,8 +1,8 @@
 import { createMetadata } from "@/lib/seo"
 
 export const metadata = createMetadata({
-  title: "The Living Constitution",
-  description: "Explore the community-governed living constitution. Browse articles, view amendments, and track how citizen proposals shape the document over time.",
+  title: "Constitución",
+  description: "El texto vigente de la Constitución, artículo por artículo, con las enmiendas propuestas por la ciudadanía y el historial de cada cambio.",
   path: "/constitution",
 })
 

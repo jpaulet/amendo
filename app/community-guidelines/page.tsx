@@ -8,7 +8,7 @@ import {
 
 export const metadata = createMetadata({
   title: "Community Guidelines",
-  description: "Democracy Project's content policies, AI moderation rules, and community standards for citizen-authored legislation.",
+  description: "Amendo's content policies, AI moderation rules, and community standards for citizen-authored legislation.",
   path: "/community-guidelines",
 })
 
@@ -48,7 +48,7 @@ export default function CommunityGuidelinesPage() {
                 <span className="text-primary">free democracy</span>
               </h1>
               <p className="text-lg text-muted-foreground leading-relaxed">
-                Democracy Project is built on the principle that citizens should have the power to shape their laws.
+                Amendo is built on the principle that citizens should have the power to shape their laws.
                 With that power comes responsibility. These guidelines define what is — and what is not — acceptable on the platform.
               </p>
             </div>

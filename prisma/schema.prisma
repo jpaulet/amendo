@@ -16,11 +16,11 @@ datasource db {
 // Tiers gate CAPABILITIES, never vote weight.
 // 1 person = 1 vote is non-negotiable — see docs/VOCDONI.md.
 enum VerificationTier {
-  VISITOR  // L0 — anonymous browsing; cannot vote
-  MEMBER   // L1 — email verified; may signal, comment, upvote
-  CITIZEN  // L2 — 2FA enabled; may author proposals
+  VISITOR // L0 — anonymous browsing; cannot vote
+  MEMBER // L1 — email verified; may signal, comment, upvote
+  CITIZEN // L2 — 2FA enabled; may author proposals
   VERIFIED // L3 — government eID; may cast binding seasonal votes (census-eligible)
-  EXPERT   // L4 — credential verified; census-eligible + expert badge
+  EXPERT // L4 — credential verified; census-eligible + expert badge
 }
 
 enum ProposalCategory {
@@ -65,6 +65,15 @@ enum SeasonStatus {
   ACTIVE
   INCORPORATION
   COMPLETED
+}
+
+/// Lifecycle of an amendment ("PR") to an article of current law.
+enum AmendmentStatus {
+  ABIERTA // open for debate and edits by its author
+  EN_VOTACION // text frozen, community votes
+  APROBADA // merged: became a new version of the article
+  RECHAZADA // vote closed without enough support
+  RETIRADA // withdrawn by its author
 }
 
 enum ArticleStatus {
@@ -146,11 +155,11 @@ enum EmailStatus {
 }
 
 enum SignalStatus {
-  ACTIVE        // Collecting supports
-  IDEA          // Reached 50 supports, AI structured into Idea
-  PROPOSAL      // Reached 500 supports, full policy package
-  LEGISLATIVE   // Reached 5000 supports, formal legal text
-  ARCHIVED      // Expired or declined
+  ACTIVE // Collecting supports
+  IDEA // Reached 50 supports, AI structured into Idea
+  PROPOSAL // Reached 500 supports, full policy package
+  LEGISLATIVE // Reached 5000 supports, formal legal text
+  ARCHIVED // Expired or declined
 }
 
 // ─── Authentication & Users ───────────────────────────────────────
@@ -185,9 +194,9 @@ model User {
 
   // Identity verification
   phoneNumber   String?
-  phoneVerified Boolean  @default(false)
-  govIdVerified Boolean  @default(false)
-  govIdHash     String?  // Hashed gov ID for deduplication
+  phoneVerified Boolean @default(false)
+  govIdVerified Boolean @default(false)
+  govIdHash     String? // Hashed gov ID for deduplication
 
   // Expert verification
   expertCredential String?
@@ -201,30 +210,34 @@ model User {
   level Int @default(1)
 
   // Relations
-  proposals        Proposal[]
-  votes            Vote[]
-  comments         Comment[]
-  accounts         Account[]
-  sessions         Session[]
-  profile          UserProfile?
-  followers        UserFollow[]      @relation("UserFollowers")
-  following        UserFollow[]      @relation("UserFollowing")
-  notifications    Notification[]
-  activities       Activity[]
-  bookmarks        Bookmark[]
-  proposalViews    ProposalView[]
-  commentUpvotes   CommentUpvote[]
-  emailLogs        EmailLog[]
-  loginStreak      LoginStreak?
-  achievements     UserAchievement[]
-  proposalVersions ProposalVersion[] @relation("ProposalVersionAuthor")
-  reports          Report[]          @relation("ReportAuthor")
-  aiGenerations    AiGeneration[]
-  signals          Signal[]
-  signalSupports   SignalSupport[]
-  vocdoniBallots   VocdoniBallot[]
-  vocdoniMember    VocdoniCensusMember?
-  vocdoniSessions  VocdoniVoteSession[]
+  proposals             Proposal[]
+  votes                 Vote[]
+  comments              Comment[]
+  accounts              Account[]
+  sessions              Session[]
+  profile               UserProfile?
+  followers             UserFollow[]           @relation("UserFollowers")
+  following             UserFollow[]           @relation("UserFollowing")
+  notifications         Notification[]
+  activities            Activity[]
+  bookmarks             Bookmark[]
+  proposalViews         ProposalView[]
+  commentUpvotes        CommentUpvote[]
+  emailLogs             EmailLog[]
+  loginStreak           LoginStreak?
+  achievements          UserAchievement[]
+  proposalVersions      ProposalVersion[]      @relation("ProposalVersionAuthor")
+  amendments            Amendment[]            @relation("AmendmentAuthor")
+  amendmentVotes        AmendmentVote[]
+  amendmentComments     AmendmentComment[]
+  articleVersions       LawArticleVersion[]    @relation("ArticleVersionAuthor")
+  reports               Report[]               @relation("ReportAuthor")
+  aiGenerations         AiGeneration[]
+  signals               Signal[]
+  signalSupports        SignalSupport[]
+  vocdoniBallots        VocdoniBallot[]
+  vocdoniMember         VocdoniCensusMember?
+  vocdoniSessions       VocdoniVoteSession[]
   identityVerifications IdentityVerification[]
 
   createdAt DateTime @default(now())
@@ -278,19 +291,19 @@ model VerificationToken {
 // ─── Signals (Stage 0 — citizen frustrations) ───────────────────
 
 model Signal {
-  id          String           @id @default(cuid())
-  text        String           @db.VarChar(280) // 280 chars max, like whitepaper
-  category    ProposalCategory?
-  status      SignalStatus     @default(ACTIVE)
-  supports    Int              @default(0)
+  id       String            @id @default(cuid())
+  text     String            @db.VarChar(280) // 280 chars max, like whitepaper
+  category ProposalCategory?
+  status   SignalStatus      @default(ACTIVE)
+  supports Int               @default(0)
 
   // AI clustering
-  clusterId   String?          // AI-assigned cluster for similar signals
-  clusterName String?          // Human-readable cluster label
+  clusterId   String? // AI-assigned cluster for similar signals
+  clusterName String? // Human-readable cluster label
 
   // Promotion — links to Proposal when promoted
-  promotedToId String?         @unique
-  promotedTo   Proposal?       @relation("SignalToProposal", fields: [promotedToId], references: [id])
+  promotedToId String?   @unique
+  promotedTo   Proposal? @relation("SignalToProposal", fields: [promotedToId], references: [id])
 
   // Season
   seasonId String?
@@ -330,9 +343,9 @@ model SignalSupport {
 // ─── User Profile ────────────────────────────────────────────────
 
 model UserProfile {
-  id            String   @id @default(cuid())
-  userId        String   @unique
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   displayName   String?
   avatarUrl     String?
@@ -384,6 +397,9 @@ model Proposal {
   stageChangedAt DateTime      @default(now())
   /// AI-evaluated quality, 0-100. Null until a review has run.
   qualityScore   Int?
+  /// Votación format (problem / solution / benefits / ethics / legal
+  /// changes) produced by the AI — see lib/proposal-ballot.ts.
+  ballot         Json?
   /// Moderation labels from the content review.
   labels         String[]
 
@@ -404,13 +420,13 @@ model Proposal {
   author   User   @relation(fields: [authorId], references: [id])
 
   // Relations
-  votes          Vote[]
-  comments       Comment[]
-  bookmarks      Bookmark[]
-  proposalViews  ProposalView[]
-  versions       ProposalVersion[]
-  reports        Report[]         @relation("ReportedProposal")
-  originSignal   Signal?          @relation("SignalToProposal")
+  votes           Vote[]
+  comments        Comment[]
+  bookmarks       Bookmark[]
+  proposalViews   ProposalView[]
+  versions        ProposalVersion[]
+  reports         Report[]          @relation("ReportedProposal")
+  originSignal    Signal?           @relation("SignalToProposal")
   vocdoniElection VocdoniElection?
 
   createdAt DateTime @default(now())
@@ -430,10 +446,10 @@ model Vote {
   id       String   @id @default(cuid())
   voteType VoteType
   weight   Int      @default(1) // ALWAYS 1 — 1 person = 1 vote, never tier-derived
-  voteHash String?  // Blockchain vote hash for verification
+  voteHash String? // Blockchain vote hash for verification
 
-  userId     String
-  user       User     @relation(fields: [userId], references: [id])
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
 
   proposalId String
   proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
@@ -458,15 +474,15 @@ model Comment {
   parent   Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
   replies  Comment[] @relation("CommentReplies")
 
-  userId     String
-  user       User     @relation(fields: [userId], references: [id])
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
 
   proposalId String
   proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
 
   // Relations
   upvoteRecords CommentUpvote[]
-  reports       Report[]       @relation("ReportedComment")
+  reports       Report[]        @relation("ReportedComment")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -591,9 +607,9 @@ model Achievement {
   description String
   icon        String
   xpReward    Int    @default(0)
-  category    String @default("general")  // For grouping achievements
-  threshold   Int    @default(1)           // Numeric threshold to unlock
-  rarity      String @default("common")   // common, rare, epic, legendary
+  category    String @default("general") // For grouping achievements
+  threshold   Int    @default(1) // Numeric threshold to unlock
+  rarity      String @default("common") // common, rare, epic, legendary
 
   // Relations
   userAchievements UserAchievement[]
@@ -683,35 +699,35 @@ model Report {
 // ─── Content Moderation ──────────────────────────────────────
 
 model ContentModeration {
-  id            String           @id @default(cuid())
-  contentType   String           // "signal" | "proposal" | "comment"
-  contentId     String           // ID of the signal, proposal, or comment
-  status        ModerationStatus @default(APPROVED)
-  confidence    Float            @default(0)
+  id          String           @id @default(cuid())
+  contentType String // "signal" | "proposal" | "comment"
+  contentId   String // ID of the signal, proposal, or comment
+  status      ModerationStatus @default(APPROVED)
+  confidence  Float            @default(0)
 
   // Flags as JSON array: [{ category, severity, reason, suggestedAction }]
-  flags         Json             @default("[]")
+  flags Json @default("[]")
 
   // Labels as string array
-  labels        String[]
+  labels String[]
 
   // AI assessment fields
   constitutionalCompatibility Float?
-  humanRightsAssessment       String?  @db.Text
-  vulnerablePopulationsImpact String?  @db.Text
+  humanRightsAssessment       String? @db.Text
+  vulnerablePopulationsImpact String? @db.Text
 
   // Pre-screen vs AI moderation
-  source        String           @default("PRE_SCREEN") // "PRE_SCREEN" | "AI" | "HUMAN" | "COMMUNITY"
+  source String @default("PRE_SCREEN") // "PRE_SCREEN" | "AI" | "HUMAN" | "COMMUNITY"
 
   // If flagged/blocked, message shown to author
-  authorMessage String?          @db.Text
+  authorMessage String? @db.Text
 
   // Review link
-  reviewId      String?          @unique
-  review        ReviewQueue?     @relation(fields: [reviewId], references: [id])
+  reviewId String?      @unique
+  review   ReviewQueue? @relation(fields: [reviewId], references: [id])
 
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([contentType, contentId])
   @@index([status])
@@ -720,32 +736,32 @@ model ContentModeration {
 }
 
 model ReviewQueue {
-  id            String            @id @default(cuid())
-  contentType   String            // "signal" | "proposal" | "comment"
-  contentId     String
-  status        ReviewQueueStatus @default(PENDING)
-  priority      Int               @default(0) // Higher = more urgent
+  id          String            @id @default(cuid())
+  contentType String // "signal" | "proposal" | "comment"
+  contentId   String
+  status      ReviewQueueStatus @default(PENDING)
+  priority    Int               @default(0) // Higher = more urgent
 
   // Assigned reviewer
   reviewerId    String?
-  reviewerNotes String?           @db.Text
+  reviewerNotes String? @db.Text
 
   // Decision
-  decision      String?           // "APPROVE" | "REJECT" | "REVISE"
-  decisionAt    DateTime?
+  decision   String? // "APPROVE" | "REJECT" | "REVISE"
+  decisionAt DateTime?
 
   // Appeal
-  appealReason  String?           @db.Text
-  appealAt      DateTime?
+  appealReason     String?   @db.Text
+  appealAt         DateTime?
   appealReviewerId String?
-  appealDecision   String?        // "APPROVE" | "REJECT"
+  appealDecision   String? // "APPROVE" | "REJECT"
   appealDecisionAt DateTime?
 
   // Relations
-  moderation    ContentModeration?
+  moderation ContentModeration?
 
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([status, priority])
   @@index([contentType, contentId])
@@ -807,10 +823,10 @@ enum VocdoniMode {
 }
 
 enum VocdoniElectionStatus {
-  DRAFT      // created in the SaaS API, not yet on-chain
+  DRAFT // created in the SaaS API, not yet on-chain
   PUBLISHING // publish job enqueued
-  UPCOMING   // published on-chain, voting window not open yet
-  READY      // published, accepting votes
+  UPCOMING // published on-chain, voting window not open yet
+  READY // published, accepting votes
   PAUSED
   ENDED
   CANCELED
@@ -818,8 +834,8 @@ enum VocdoniElectionStatus {
 }
 
 enum VocdoniBallotStatus {
-  PENDING   // built, not yet relayed
-  RELAYED   // relayed, job id known, awaiting nullifier
+  PENDING // built, not yet relayed
+  RELAYED // relayed, job id known, awaiting nullifier
   CONFIRMED // nullifier obtained — voter has an on-chain receipt
   FAILED
 }
@@ -834,7 +850,7 @@ model VocdoniElection {
 
   /// SaaS process id (24-hex Mongo ObjectID). Also mirrored onto
   /// Proposal.vocdoniProcessId for the existing read paths.
-  processId String @unique
+  processId  String  @unique
   /// Question id within the process (each question is its own on-chain election).
   questionId String?
   /// On-chain (Vochain) election id, 64-hex — the id a vote signs against.
@@ -842,7 +858,7 @@ model VocdoniElection {
   /// Vochain chain id this process's votes must sign against. Read from the
   /// process itself, never from /info: a process published before a chain
   /// migration keeps its older chain id.
-  chainId String?
+  chainId    String?
   /// SaaS census id backing this process.
   censusId   String?
   censusSize Int     @default(0)
@@ -908,7 +924,7 @@ model VocdoniCensusMember {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   /// Vocdoni org member id, returned by organizations.addMembers().
-  memberId String
+  memberId     String
   /// Stable per-user member number used as the CSP auth field.
   memberNumber String @unique
 
@@ -937,7 +953,6 @@ model VocdoniVoteSession {
   @@map("vocdoni_vote_sessions")
 }
 
-
 // ═══════════════════════════════════════════════════════════════════
 // Identity verification
 // ═══════════════════════════════════════════════════════════════════
@@ -949,9 +964,9 @@ model VocdoniVoteSession {
 // reference is kept, so the same human cannot hold two verified accounts.
 
 enum IdentityVerificationStatus {
-  PENDING   // submitted, awaiting review
-  APPROVED  // reviewed and accepted; the user's tier was raised
-  REJECTED  // reviewed and refused
+  PENDING // submitted, awaiting review
+  APPROVED // reviewed and accepted; the user's tier was raised
+  REJECTED // reviewed and refused
   WITHDRAWN // the citizen cancelled it before review
 }
 
@@ -977,10 +992,10 @@ model IdentityVerification {
   note String? @db.Text
 
   /// Set when a reviewer acts. `reviewedBy` is an admin's user id.
-  reviewedAt     DateTime?
-  reviewedBy     String?
+  reviewedAt      DateTime?
+  reviewedBy      String?
   /// Reason shown to the citizen on rejection.
-  rejectionReason String?  @db.Text
+  rejectionReason String?   @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -990,4 +1005,131 @@ model IdentityVerification {
   @@index([userId])
   @@index([status])
   @@map("identity_verifications")
+}
+
+// ─── Current law: articles, versions and amendments ("PRs") ───────
+// The law is the repository, each article a file, each amendment a pull
+// request: a proposed new text against a base version, debated and voted on.
+// Approving one creates a new LawArticleVersion — the article's history.
+
+model LawArticle {
+  id         String  @id @default(cuid())
+  /// Which law: "CE" for the Constitution, else a code id from lib/laws/es/codes.ts
+  lawId      String
+  lawTitle   String
+  number     String // "Art. 14"
+  title      String
+  /// Current text — always equal to the latest LawArticleVersion.text
+  text       String  @db.Text
+  titleGroup String // "Título I — Derechos y deberes fundamentales"
+  orderIndex Int
+  version    Int     @default(1)
+  boeUrl     String?
+
+  versions   LawArticleVersion[]
+  amendments Amendment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([lawId, number])
+  @@index([lawId, orderIndex])
+  @@map("law_articles")
+}
+
+model LawArticleVersion {
+  id          String     @id @default(cuid())
+  articleId   String
+  article     LawArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  version     Int
+  text        String     @db.Text
+  /// Null for the original text (version 1)
+  amendmentId String?    @unique
+  amendment   Amendment? @relation(fields: [amendmentId], references: [id])
+  authorId    String?
+  author      User?      @relation("ArticleVersionAuthor", fields: [authorId], references: [id])
+  createdAt   DateTime   @default(now())
+
+  @@unique([articleId, version])
+  @@map("law_article_versions")
+}
+
+model Amendment {
+  id        String     @id @default(cuid())
+  articleId String
+  article   LawArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User       @relation("AmendmentAuthor", fields: [authorId], references: [id])
+
+  title        String
+  rationale    String @db.Text
+  proposedText String @db.Text
+  /// Article version this amendment was written against. If the article has
+  /// moved on, the amendment is in conflict and must be rebased.
+  baseVersion  Int
+  /// Snapshot of the base text, so the diff stays readable after a merge
+  baseText     String @db.Text
+  /// Language the amendment was drafted in ("es" or "en"). An "en" amendment
+  /// is written against the English reference translation, so it cannot be
+  /// merged into the official Spanish text on approval.
+  language     String @default("es")
+  ballot       Json?
+
+  status         AmendmentStatus @default(ABIERTA)
+  upvotes        Int             @default(0)
+  downvotes      Int             @default(0)
+  votingOpenedAt DateTime?
+  closedAt       DateTime?
+
+  votes         AmendmentVote[]
+  comments      AmendmentComment[]
+  mergedVersion LawArticleVersion?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([articleId, status])
+  @@index([status, createdAt])
+  @@map("amendments")
+}
+
+model AmendmentVote {
+  id          String    @id @default(cuid())
+  voteType    VoteType
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  amendmentId String
+  amendment   Amendment @relation(fields: [amendmentId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, amendmentId]) // 1 person = 1 vote
+  @@index([amendmentId])
+  @@map("amendment_votes")
+}
+
+model AmendmentComment {
+  id          String             @id @default(cuid())
+  body        String             @db.Text
+  userId      String
+  user        User               @relation(fields: [userId], references: [id])
+  amendmentId String
+  amendment   Amendment          @relation(fields: [amendmentId], references: [id], onDelete: Cascade)
+  parentId    String?
+  parent      AmendmentComment?  @relation("AmendmentCommentReplies", fields: [parentId], references: [id])
+  replies     AmendmentComment[] @relation("AmendmentCommentReplies")
+  createdAt   DateTime           @default(now())
+
+  @@index([amendmentId, createdAt])
+  @@map("amendment_comments")
+}
+
+// Calls made to a paid AI provider, counted per time bucket so a shared demo
+// cannot run up a bill. Keyed e.g. "day:2026-12-13" or "hour:2026-12-13T21".
+// Lives in the database because serverless instances share no memory.
+model AiUsage {
+  bucket    String   @id
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@map("ai_usage")
 }

@@ -1,4 +1,4 @@
-// NextAuth.js configuration for Democracy Project.
+// NextAuth.js configuration for Amendo.
 //
 // Credentials are checked against the database with bcrypt. The previous
 // implementation accepted ANY email/password pair and returned a hard-coded

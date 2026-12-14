@@ -4,9 +4,11 @@ export const categories = [
   {
     id: "civil-rights",
     name: "Derechos Civiles y Libertades",
+    nameEn: "Civil Rights & Liberties",
     icon: "shield",
     emoji: "\u2696\uFE0F",
     description: "Derechos fundamentales, igualdad y libertades personales",
+    descriptionEn: "Fundamental rights, equality and personal freedoms",
     color: "bg-blue-500",
     proposals: 47,
     trending: true,
@@ -14,9 +16,11 @@ export const categories = [
   {
     id: "economic-policy",
     name: "Política Económica",
+    nameEn: "Economic Policy",
     icon: "coins",
     emoji: "\uD83D\uDCB0",
     description: "Fiscalidad, bienestar social, renta básica y reformas económicas",
+    descriptionEn: "Taxation, welfare, basic income and economic reform",
     color: "bg-green-500",
     proposals: 32,
     trending: true,
@@ -24,9 +28,11 @@ export const categories = [
   {
     id: "digital-rights",
     name: "Derechos Digitales",
+    nameEn: "Digital Rights",
     icon: "lock",
     emoji: "\uD83D\uDD12",
     description: "Protección de datos, libertad en internet y soberanía digital",
+    descriptionEn: "Data protection, internet freedom and digital sovereignty",
     color: "bg-purple-500",
     proposals: 28,
     trending: true,
@@ -34,9 +40,11 @@ export const categories = [
   {
     id: "environment",
     name: "Medio Ambiente",
+    nameEn: "Environment",
     icon: "leaf",
     emoji: "\uD83C\uDF31",
     description: "Acción climática, sostenibilidad y derechos ambientales",
+    descriptionEn: "Climate action, sustainability and environmental rights",
     color: "bg-emerald-500",
     proposals: 41,
     trending: false,
@@ -44,9 +52,11 @@ export const categories = [
   {
     id: "healthcare",
     name: "Sanidad",
+    nameEn: "Healthcare",
     icon: "heart-pulse",
     emoji: "\uD83C\uDFE5",
     description: "Sanidad universal, salud mental y políticas de salud pública",
+    descriptionEn: "Universal healthcare, mental health and public health policy",
     color: "bg-red-500",
     proposals: 23,
     trending: false,
@@ -54,9 +64,11 @@ export const categories = [
   {
     id: "education",
     name: "Educación",
+    nameEn: "Education",
     icon: "book-open",
     emoji: "\uD83D\uDCDA",
     description: "Acceso educativo, libertad académica y financiación de la investigación",
+    descriptionEn: "Access to education, academic freedom and research funding",
     color: "bg-orange-500",
     proposals: 19,
     trending: false,
@@ -64,9 +76,11 @@ export const categories = [
   {
     id: "governance",
     name: "Gobernanza",
+    nameEn: "Governance",
     icon: "landmark",
     emoji: "\uD83C\uDFDB\uFE0F",
     description: "Sistemas electorales, transparencia y rendición de cuentas",
+    descriptionEn: "Electoral systems, transparency and accountability",
     color: "bg-indigo-500",
     proposals: 35,
     trending: false,
@@ -74,9 +88,11 @@ export const categories = [
   {
     id: "justice",
     name: "Justicia",
+    nameEn: "Justice",
     icon: "scale",
     emoji: "\u2696\uFE0F",
     description: "Reformas judiciales, procedimientos legales y acceso a la justicia",
+    descriptionEn: "Judicial reform, legal procedure and access to justice",
     color: "bg-gray-500",
     proposals: 16,
     trending: false,
@@ -84,9 +100,11 @@ export const categories = [
   {
     id: "labor-rights",
     name: "Derechos Laborales",
+    nameEn: "Labour Rights",
     icon: "hard-hat",
     emoji: "\uD83D\uDC77",
     description: "Condiciones laborales, sindicatos y protección del empleo",
+    descriptionEn: "Working conditions, unions and job protection",
     color: "bg-yellow-500",
     proposals: 21,
     trending: false,
@@ -94,9 +112,11 @@ export const categories = [
   {
     id: "immigration",
     name: "Inmigración y Ciudadanía",
+    nameEn: "Immigration & Citizenship",
     icon: "globe",
     emoji: "\uD83C\uDF0D",
     description: "Política migratoria, derechos de ciudadanía e integración",
+    descriptionEn: "Migration policy, citizenship rights and integration",
     color: "bg-teal-500",
     proposals: 14,
     trending: false,
@@ -162,4 +182,22 @@ export function toCategoryId(value: string): string {
 export function toCategoryName(value: string): string {
   const id = toCategoryId(value)
   return categories.find((c) => c.id === id)?.name ?? value
+}
+
+// ─── Display language ───────────────────────────────────────────────
+// Category names are stored and posted in Spanish (see toCategoryEnum); only
+// the label a visitor reads changes with the locale.
+
+const EXTRA_EN: Record<string, string> = {
+  "Vivienda y Urbanismo": "Housing & Urban Planning",
+  "Vivienda": "Housing",
+}
+const NAME_TO_EN = new Map<string, string>([
+  ...categories.map((c) => [c.name, c.nameEn] as [string, string]),
+  ...Object.entries(EXTRA_EN),
+])
+
+/** The label to show for a (Spanish) category name in the given locale. */
+export function categoryLabel(name: string, locale: string): string {
+  return locale === "en" ? NAME_TO_EN.get(name) ?? name : name
 }

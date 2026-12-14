@@ -10,7 +10,9 @@ export type ProposalStage = "idea" | "borrador" | "propuesta" | "aprobada"
 export interface StageConfig {
   id: ProposalStage
   label: string
+  labelEn: string
   description: string
+  descriptionEn: string
   color: string
   bgColor: string
   borderColor: string
@@ -33,7 +35,9 @@ export const STAGES: Record<ProposalStage, StageConfig> = {
   idea: {
     id: "idea",
     label: "Idea",
+    labelEn: "Idea",
     description: "Una idea inicial que la comunidad evalúa. Breve, directa, identifica un problema.",
+    descriptionEn: "An initial idea the community assesses. Short, direct, names a problem.",
     color: "text-blue-600 dark:text-blue-400",
     bgColor: "bg-blue-50 dark:bg-blue-900/20",
     borderColor: "border-blue-200 dark:border-blue-800/30",
@@ -48,8 +52,10 @@ export const STAGES: Record<ProposalStage, StageConfig> = {
   borrador: {
     id: "borrador",
     label: "Borrador",
+    labelEn: "Draft",
     description: "La idea se enriquece con análisis de IA, contexto legal y aportaciones de la comunidad.",
-    color: "text-amber-600 dark:text-amber-400",
+    descriptionEn: "The idea is enriched with AI analysis, legal context and community contributions.",
+    color: "text-amber-700 dark:text-amber-400",
     bgColor: "bg-amber-50 dark:bg-amber-900/20",
     borderColor: "border-amber-200 dark:border-amber-800/30",
     icon: "file-edit",
@@ -63,7 +69,9 @@ export const STAGES: Record<ProposalStage, StageConfig> = {
   propuesta: {
     id: "propuesta",
     label: "Propuesta",
+    labelEn: "Proposal",
     description: "Propuesta estructurada con texto legal, impacto económico y plan de implementación.",
+    descriptionEn: "A structured proposal with legal text, economic impact and an implementation plan.",
     color: "text-purple-600 dark:text-purple-400",
     bgColor: "bg-purple-50 dark:bg-purple-900/20",
     borderColor: "border-purple-200 dark:border-purple-800/30",
@@ -78,8 +86,10 @@ export const STAGES: Record<ProposalStage, StageConfig> = {
   aprobada: {
     id: "aprobada",
     label: "Aprobada",
+    labelEn: "Approved",
     description: "Revisada por expertos, validada por la comunidad. Lista para incorporar a la sesión legislativa.",
-    color: "text-emerald-600 dark:text-emerald-400",
+    descriptionEn: "Reviewed by experts, validated by the community. Ready for the legislative session.",
+    color: "text-emerald-700 dark:text-emerald-400",
     bgColor: "bg-emerald-50 dark:bg-emerald-900/20",
     borderColor: "border-emerald-200 dark:border-emerald-800/30",
     icon: "check-circle-2",
@@ -110,6 +120,7 @@ export interface AdvancementCheck {
   criteria: {
     id: string
     label: string
+    labelEn: string
     required: number | string
     current: number | string
     passed: boolean
@@ -132,6 +143,7 @@ export function checkAdvancement(
     {
       id: "upvotes",
       label: "Votos positivos",
+      labelEn: "Upvotes",
       required: config.minUpvotes,
       current: upvotes,
       passed: upvotes >= config.minUpvotes,
@@ -139,6 +151,7 @@ export function checkAdvancement(
     {
       id: "approval",
       label: "Aprobación",
+      labelEn: "Approval",
       required: `${config.minApproval}%`,
       current: `${approval.toFixed(0)}%`,
       passed: approval >= config.minApproval,
@@ -146,6 +159,7 @@ export function checkAdvancement(
     {
       id: "days",
       label: "Días en fase",
+      labelEn: "Days in stage",
       required: config.minDaysInStage,
       current: daysInStage,
       passed: daysInStage >= config.minDaysInStage,
@@ -153,6 +167,7 @@ export function checkAdvancement(
     {
       id: "commenters",
       label: "Participantes",
+      labelEn: "Participants",
       required: config.minCommenters,
       current: uniqueCommenters,
       passed: uniqueCommenters >= config.minCommenters,
@@ -160,6 +175,7 @@ export function checkAdvancement(
     {
       id: "quality",
       label: "Calidad (IA)",
+      labelEn: "Quality (AI)",
       required: config.minQualityScore,
       current: qualityScore,
       passed: qualityScore >= config.minQualityScore,

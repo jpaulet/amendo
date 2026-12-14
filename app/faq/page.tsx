@@ -10,8 +10,8 @@ import {
 
 const faqs = [
   {
-    q: "What is Democracy Project?",
-    a: "Democracy Project is a civic platform — GitHub for Laws, Wikipedia for Democracy. Citizens share frustrations (Signals), AI structures them into policy proposals, the community debates and refines them, and everyone votes equally. Think of it as open-source lawmaking: transparent, collaborative, versioned, and community-driven.",
+    q: "What is Amendo?",
+    a: "Amendo is a civic platform — GitHub for Laws, Wikipedia for Democracy. Citizens share frustrations (Signals), AI structures them into policy proposals, the community debates and refines them, and everyone votes equally. Think of it as open-source lawmaking: transparent, collaborative, versioned, and community-driven.",
   },
   {
     q: "How does voting work?",
@@ -47,11 +47,11 @@ const faqs = [
   },
   {
     q: "What makes this different from Decidim, Change.org, or Aragon?",
-    a: "No other platform combines AI-powered policy translation + end-to-end verifiable voting + structured seasonal governance + open-source code + genuine 1 person = 1 vote. Decidim has no AI. Change.org is symbolic only. Aragon uses token-weighted voting. Democracy Project is the full pipeline: from citizen frustration to formal law.",
+    a: "Amendo puts several open pieces in one place: reading a rule with an AI that cites the exact article, drafting changes as visible diffs, discussing them, and closing the decision with an optional verifiable vote (1 person = 1 vote). Tools like Decidim, Consul or Polis do parts of this very well, and we want to work with them, not replace them.",
   },
   {
     q: "Can proposals become real law?",
-    a: "Currently, Democracy Project maintains a WikiConstitution — a versioned, community-governed legal document. Platform votes are community decision-making processes. For institutional B2B clients (professional colleges, associations, unions), voting can be configured for legally defensible results. Long-term, we're developing a framework for digital popular initiatives with formal legal standing.",
+    a: "Amendo does not change laws by itself, and it does not campaign for or against any law, party or candidate. Groups use it to understand and draft the rules they govern themselves, like association statutes or school rules, and anyone can use it to read and compare public law. The final decision always stays with the people or institutions that have the authority to make it. Votes on Amendo are community decision-making processes, not official elections.",
   },
   {
     q: "Is the code open source?",
@@ -69,7 +69,7 @@ export default function FAQPage() {
             Frequently Asked Questions
           </h1>
           <p className="text-lg text-muted-foreground">
-            Everything you need to know about Democracy Project.
+            Everything you need to know about Amendo.
           </p>
         </div>
 

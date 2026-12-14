@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Democracy Project — De una idea a una ley (animación hero)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700;800&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --primary:#4A6CF7; --secondary:#7C3AED; --accent:#22C55E; --red:#EF4444;
+    --night:#0F1530; --night-2:#161E40; --ink:#141A2E; --paper:#FBFBFE; --line:#E3E6F0;
+    --muted:#8C93B3;
+  }
+  html,body{margin:0;height:100%;background:var(--night);}
+  body{display:grid;place-items:center;overflow:hidden;font-family:'Inter',system-ui,sans-serif;}
+  /* Fixed 16:9 stage, scaled to fit the viewport */
+  #stage{width:1600px;height:900px;position:relative;transform-origin:center;
+    background:
+      radial-gradient(900px 500px at 78% 30%, rgba(124,58,237,.22), transparent 70%),
+      radial-gradient(700px 500px at 10% 80%, rgba(74,108,247,.20), transparent 70%),
+      var(--night);
+    overflow:hidden;color:#E9ECFA;}
+  #grid{position:absolute;inset:0;opacity:.35;
+    background-image:linear-gradient(rgba(140,147,179,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(140,147,179,.12) 1px,transparent 1px);
+    background-size:40px 40px;mask-image:radial-gradient(closest-side,#000 40%,transparent);}
+  .o{position:absolute;will-change:opacity,transform;}
+
+  /* Citizen card */
+  #idea{left:80px;top:150px;width:520px;padding:28px 30px 30px;border-radius:18px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);}
+  .who{display:flex;align-items:center;gap:12px;font-size:17px;color:var(--muted);margin-bottom:18px}
+  .av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#F59E0B,#EC4899);display:grid;place-items:center;
+    color:#fff;font:600 17px Outfit,sans-serif}
+  #typed{font-size:29px;line-height:1.4;min-height:164px;color:#F3F5FF}
+  #caret{display:inline-block;width:2px;height:30px;background:var(--primary);vertical-align:-5px;margin-left:2px}
+  .meter{margin-top:22px;display:flex;align-items:center;gap:14px;font-size:16px;color:var(--muted)}
+  .track{flex:1;height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+  #meterFill{height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:9px}
+  #score{font:600 20px Outfit,sans-serif;color:#fff;min-width:64px;text-align:right}
+
+  /* AI bridge */
+  #bridge{left:600px;top:150px;width:300px;height:330px}
+  #chip{left:645px;top:296px;padding:10px 16px;border-radius:999px;font:500 15px Inter,sans-serif;color:#fff;
+    background:linear-gradient(90deg,var(--primary),var(--secondary));box-shadow:0 0 0 0 rgba(124,58,237,.6);white-space:nowrap}
+
+  /* Law document */
+  #doc{left:880px;top:110px;width:640px;border-radius:18px;background:var(--paper);color:var(--ink);
+    box-shadow:0 30px 60px rgba(5,8,25,.45);overflow:hidden}
+  .doc-h{padding:22px 28px 18px;border-bottom:1px solid var(--line)}
+  .doc-h .k{font-size:14px;color:#6B7290}
+  .doc-h h3{margin:6px 0 0;font:700 25px Outfit,sans-serif;letter-spacing:-.01em}
+  .diff{font-size:18.5px;line-height:1.5;padding:12px 0 16px}
+  .ln{display:grid;grid-template-columns:44px 1fr;padding:7px 28px 7px 0;position:relative}
+  .ln .g{font:16px 'Space Mono',monospace;text-align:center;padding-top:2px}
+  .ln.del{background:#FDECEC;color:#7F1D1D}.ln.del .g{color:var(--red)}
+  .ln.add{background:#E8F8EE;color:#14532D}.ln.add .g{color:#16A34A}
+  .ln.del .t{text-decoration-line:line-through;text-decoration-color:rgba(239,68,68,0);text-decoration-thickness:2px}
+  .ln .t{clip-path:inset(0 100% 0 0)}
+  .doc-f{display:flex;justify-content:space-between;padding:14px 28px;border-top:1px solid var(--line);font-size:14px;color:#6B7290}
+  .doc-f b{color:var(--secondary);font-weight:600}
+
+  /* Version chain */
+  #chainLabel{left:80px;top:612px;font-size:16px;color:var(--muted)}
+  .blk{top:648px;width:200px;height:110px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);padding:16px 18px;box-sizing:border-box}
+  .blk .v{font:700 26px Outfit,sans-serif;color:#fff}
+  .blk .h{font:13px 'Space Mono',monospace;color:#A9B1D6;margin-top:4px}
+  .blk .s{font-size:14px;color:var(--muted);margin-top:6px}
+  .blk.on{border-color:rgba(74,108,247,.8);background:rgba(74,108,247,.14)}
+  .link{top:701px;height:3px;width:44px;background:linear-gradient(90deg,var(--primary),var(--secondary));transform-origin:left}
+
+  /* Vote */
+  #vote{left:880px;top:612px;width:640px}
+  #vote .row{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;color:var(--muted)}
+  #pct{margin-top:10px;font:800 64px Outfit,sans-serif;color:#fff;letter-spacing:-.02em;line-height:1}
+  #votes{font:500 17px Inter,sans-serif;color:#C9CEE8}
+  .bar{margin-top:16px;height:18px;border-radius:99px;background:rgba(239,68,68,.35);overflow:hidden;position:relative}
+  #yes{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--accent),#4ADE80);border-radius:99px}
+  .legend{display:flex;gap:22px;margin-top:12px;font-size:15px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
+
+  #stamp{left:1225px;top:618px;white-space:nowrap;padding:12px 22px;border:3px solid var(--accent);border-radius:12px;color:var(--accent);
+    font:700 24px Outfit,sans-serif;background:rgba(15,21,48,.85);transform:rotate(-6deg)}
+
+  #brand{left:80px;top:62px;display:flex;align-items:center;gap:12px;font:700 22px Outfit,sans-serif;letter-spacing:-.02em}
+  #brand .p{color:#A78BFA}
+  #caption{left:80px;bottom:56px;font:600 28px Outfit,sans-serif;color:#fff;letter-spacing:-.01em}
+  #caption span{color:var(--muted);font-weight:500}
+  @media (prefers-reduced-motion: reduce){ #caret{display:none} }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+
+  <div class="o" id="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+      <rect x="3" y="5" width="20" height="24" rx="5" fill="#4A6CF7" opacity=".85" transform="rotate(-8 13 17)"/>
+      <rect x="8" y="4" width="20" height="24" rx="5" fill="#7C3AED" opacity=".7"/>
+      <rect x="12" y="7" width="19" height="23" rx="5" fill="#22C55E" opacity=".55" transform="rotate(8 21 18)"/>
+      <path d="M11 18l4.5 4.5L24 13" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>Democracy <span class="p">Project</span></span>
+  </div>
+
+  <div class="o" id="idea">
+    <div class="who"><div class="av">M</div>María, autónoma, escribe con sus palabras</div>
+    <div id="typed"><span id="tx"></span><span id="caret"></span></div>
+    <div class="meter"><span>Claridad</span><div class="track"><div id="meterFill"></div></div><span id="score">0/100</span></div>
+  </div>
+
+  <svg class="o" id="bridge" viewBox="0 0 300 330" aria-hidden="true">
+    <defs>
+      <linearGradient id="bg1" x1="0" x2="1"><stop offset="0" stop-color="#4A6CF7"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+    </defs>
+    <g fill="none" stroke="url(#bg1)" stroke-width="2" opacity=".55" id="paths">
+      <path id="p1" d="M0 120 C 120 120, 160 70, 300 70"/>
+      <path id="p2" d="M0 165 C 120 165, 170 165, 300 165"/>
+      <path id="p3" d="M0 210 C 120 210, 160 260, 300 260"/>
+    </g>
+    <g id="dots"></g>
+  </svg>
+  <div class="o" id="chip">Traducción legal con IA</div>
+
+  <div class="o" id="doc">
+    <div class="doc-h">
+      <div class="k">Propuesta de modificación, Ley de Enjuiciamiento Civil</div>
+      <h3>Artículo 434. Plazo para dictar sentencia</h3>
+    </div>
+    <div class="diff">
+      <div class="ln del" id="l1"><span class="g">−</span><span class="t">1. La sentencia se dictará dentro de los veinte días siguientes a la terminación del juicio.</span></div>
+      <div class="ln add" id="l2"><span class="g">+</span><span class="t">1. La sentencia se dictará dentro de los veinte días siguientes a la terminación del juicio. El procedimiento no podrá exceder de doce meses desde la admisión de la demanda.</span></div>
+      <div class="ln add" id="l3"><span class="g">+</span><span class="t">2. Las Administraciones competentes dotarán los órganos judiciales necesarios para cumplir este plazo.</span></div>
+    </div>
+    <div class="doc-f"><span>Redactado con IA, revisado por la comunidad</span><span><b>+2</b> líneas, <b>−1</b></span></div>
+  </div>
+
+  <div class="o" id="chainLabel">Historial público de versiones</div>
+  <div class="o blk" id="b1" style="left:80px"><div class="v">v1</div><div class="h">a41c 9e02</div><div class="s">Idea de María</div></div>
+  <div class="o link" id="k1" style="left:280px"></div>
+  <div class="o blk" id="b2" style="left:324px"><div class="v">v2</div><div class="h">7e02 c18b</div><div class="s">34 enmiendas</div></div>
+  <div class="o link" id="k2" style="left:524px"></div>
+  <div class="o blk" id="b3" style="left:568px"><div class="v">v3</div><div class="h">3f9a 2c71</div><div class="s">Versión a votación</div></div>
+
+  <div class="o" id="vote">
+    <div class="row"><span>Votación verificable, una persona un voto</span></div>
+    <div id="pct">0%</div>
+    <div class="bar"><div id="yes"></div></div>
+    <div class="legend"><span><i style="background:#22C55E"></i>A favor</span><span><i style="background:rgba(239,68,68,.7)"></i>En contra</span><span id="votes" style="margin-left:auto">0 votos</span></div>
+  </div>
+
+  <div class="o" id="stamp">Aprobada por la comunidad</div>
+
+  <div class="o" id="caption">De una idea a una ley. <span>Propón, debate, vota, consulta.</span></div>
+</div>
+
+<script>
+(() => {
+  const DUR = 14;                         // loop length in seconds
+  const TEXT = "Los juicios civiles tardan años. Debería haber un plazo máximo por ley y más jueces.";
+  const $ = id => document.getElementById(id);
+  const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
+  const prog = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = x => 1-Math.pow(1-x,3);
+  const set = (el,o,dy=0,s=1) => { el.style.opacity=o; el.style.transform=`translateY(${dy}px) scale(${s})`; };
+
+  // particles on bridge paths
+  const NS="http://www.w3.org/2000/svg", dots=$('dots'), paths=['p1','p2','p3'].map($), parts=[];
+  for(let i=0;i<18;i++){ const c=document.createElementNS(NS,'circle'); c.setAttribute('r', i%3?3:4.5);
+    c.setAttribute('fill', i%4===0?'#22C55E':(i%2?'#A78BFA':'#7D97FF')); dots.appendChild(c); parts.push({c,p:paths[i%3],off:i/18}); }
+
+  function render(t){
+    t = ((t % DUR) + DUR) % DUR;
+    const gIn = ease(prog(t,0,.6)), gOut = 1-prog(t,13.3,14);   // global fade
+    $('stage').style.opacity = Math.min(gIn,gOut);
+
+    set($('brand'), ease(prog(t,.1,.7)));
+    set($('idea'), ease(prog(t,.2,.9)), 20*(1-ease(prog(t,.2,.9))));
+    const n = Math.round(TEXT.length*prog(t,.9,3.6));
+    $('tx').textContent = TEXT.slice(0,n);
+    $('caret').style.opacity = (t<3.9 && Math.floor(t*2.5)%2===0) || (t<3.6 && n<TEXT.length) ? 1 : 0;
+    const sc = Math.round(90*ease(prog(t,3.6,4.5)));
+    $('meterFill').style.width = sc+'%'; $('score').textContent = sc+'/100';
+
+    // bridge
+    const bOn = prog(t,4.3,4.8)*(1-prog(t,8.4,9));
+    $('bridge').style.opacity = bOn;
+    parts.forEach(({c,p,off})=>{ const L=p.getTotalLength(), u=((t*0.55+off)%1);
+      const pt=p.getPointAtLength(u*L); c.setAttribute('cx',pt.x); c.setAttribute('cy',pt.y);
+      c.setAttribute('opacity', Math.sin(u*Math.PI)); });
+    const chipIn = ease(prog(t,4.5,5));
+    set($('chip'), chipIn*(1-prog(t,8.4,9)), 0, .9+.1*chipIn);
+    $('chip').style.boxShadow = `0 0 0 ${12*Math.abs(Math.sin(t*3))*bOn}px rgba(124,58,237,${.25*bOn})`;
+
+    // document
+    const d = ease(prog(t,5.2,6.1)); set($('doc'), d, 30*(1-d));
+    const r1 = prog(t,6.1,6.6), s1 = prog(t,6.7,7.1);
+    $('l1').querySelector('.t').style.clipPath = `inset(0 ${100-100*r1}% 0 0)`;
+    $('l1').querySelector('.t').style.textDecorationColor = `rgba(239,68,68,${s1})`;
+    $('l1').style.opacity = 1-.45*s1;
+    $('l2').querySelector('.t').style.clipPath = `inset(0 ${100-100*prog(t,7.1,8.1)}% 0 0)`;
+    $('l3').querySelector('.t').style.clipPath = `inset(0 ${100-100*prog(t,8.0,8.7)}% 0 0)`;
+    ['l2','l3'].forEach((id,i)=>{ $(id).style.opacity = prog(t,7.05+i*.9,7.3+i*.9); });
+
+    // version chain
+    set($('chainLabel'), ease(prog(t,8.6,9.1)));
+    [['b1',8.8],['b2',9.4],['b3',10]].forEach(([id,a],i)=>{
+      const e=ease(prog(t,a,a+.45)); set($(id),e,16*(1-e)); $(id).classList.toggle('on', i===2 && t>a+.4); });
+    [['k1',9.2],['k2',9.8]].forEach(([id,a])=>{ const e=prog(t,a,a+.3); $(id).style.opacity=e; $(id).style.transform=`scaleX(${e})`; });
+
+    // vote
+    const vIn = ease(prog(t,10.2,10.7)); set($('vote'), vIn, 16*(1-vIn));
+    const v = ease(prog(t,10.6,12.2));
+    $('yes').style.width = (93*v)+'%';
+    $('pct').textContent = Math.round(93*v)+'% a favor';
+    $('votes').textContent = Math.round(12847*v).toLocaleString('es-ES')+' votos';
+
+    const st = prog(t,12.2,12.5);
+    $('stamp').style.opacity = st;
+    $('stamp').style.transform = `rotate(-6deg) scale(${1.6-.6*ease(st)})`;
+    set($('caption'), ease(prog(t,12.4,12.9)), 10*(1-ease(prog(t,12.4,12.9))));
+  }
+
+  // scale stage to viewport
+  const fit = () => { const s=Math.min(innerWidth/1600, innerHeight/900); $('stage').style.transform=`scale(${s})`; };
+  addEventListener('resize',fit); fit();
+
+  // exposed for frame-accurate video rendering
+  window.__render = render; window.__DUR = DUR;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (location.hash === '#manual') return;
+  if (reduce) { render(12.9); return; }
+  const t0 = performance.now();
+  const loop = now => { render((now-t0)/1000); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

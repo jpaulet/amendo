@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-labelledby="t"><title id="t">Propón: una idea con tus palabras se convierte en una propuesta estructurada</title><style>
+  .bg{fill:var(--dp-surface,#EEF1FB)} .card{fill:var(--dp-card,#FFFFFF);stroke:var(--dp-border,#DDE2F1);stroke-width:1.5}
+  .ink{fill:var(--dp-ink,#141A2E)} .mut{fill:var(--dp-muted,#7A82A3)} .ln{fill:var(--dp-line,#DCE1F0)}
+  .stk{stroke:var(--dp-line,#C9D0E6)} .pr{fill:var(--dp-primary,#4A6CF7)} .se{fill:var(--dp-secondary,#7C3AED)}
+  .ac{fill:var(--dp-accent,#22C55E)} .rd{fill:var(--dp-red,#EF4444)} .prs{stroke:var(--dp-primary,#4A6CF7)}
+  .ses{stroke:var(--dp-secondary,#7C3AED)} .acs{stroke:var(--dp-accent,#22C55E)} .rds{stroke:var(--dp-red,#EF4444)}
+  .addbg{fill:var(--dp-add,#E3F7EA)} .delbg{fill:var(--dp-del,#FDE8E8)}
+  text{font-family:Inter,system-ui,sans-serif} .h{font-family:Outfit,Inter,sans-serif;font-weight:700}
+  .mono{font-family:'Space Mono',ui-monospace,monospace}
+  @media (prefers-color-scheme:dark){
+    .bg{fill:var(--dp-surface,#141B33)} .card{fill:var(--dp-card,#1C2442);stroke:var(--dp-border,#2C365C)}
+    .ink{fill:var(--dp-ink,#EEF0FA)} .mut{fill:var(--dp-muted,#8E96BA)} .ln{fill:var(--dp-line,#2E3860)}
+    .stk{stroke:var(--dp-line,#3A4570)} .addbg{fill:var(--dp-add,#163A2A)} .delbg{fill:var(--dp-del,#3D1D25)}
+  }
+</style><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A6CF7"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+<linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#4A6CF7"/><stop offset="1" stop-color="#22C55E"/></linearGradient></defs>
+<rect class="bg" width="480" height="320" rx="24"/>
+<path class="card" d="M40 70h150a16 16 0 0 1 16 16v74a16 16 0 0 1-16 16H92l-26 22v-22H40a16 16 0 0 1-16-16V86a16 16 0 0 1 16-16z"/>
+<path d="M44 102c14-6 26 6 40 0s26-6 40 0 26 6 40 0" fill="none" class="stk" stroke-width="5" stroke-linecap="round"/>
+<path d="M44 124c14-6 26 6 40 0s26-6 40 0" fill="none" class="stk" stroke-width="5" stroke-linecap="round"/>
+<path d="M44 146c14-6 26 6 40 0" fill="none" class="stk" stroke-width="5" stroke-linecap="round"/>
+<path d="M214 150c26 0 26-40 52-40" fill="none" stroke="url(#g1)" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+<g transform="translate(232 122)"><path d="M0-14l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="url(#g1)"/><path d="M14-22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" class="ac"/></g>
+<rect class="card" x="270" y="44" width="182" height="232" rx="16"/>
+<rect x="270" y="44" width="182" height="34" rx="16" fill="url(#g1)"/><rect x="270" y="62" width="182" height="16" fill="url(#g1)"/>
+<rect x="286" y="57" width="80" height="8" rx="4" fill="#fff" opacity=".85"/>
+<text x="286" y="104" class="mut" font-size="11">Problema</text><rect class="ln" x="286" y="112" width="150" height="8" rx="4"/><rect class="ln" x="286" y="128" width="118" height="8" rx="4"/>
+<text x="286" y="158" class="mut" font-size="11">Propuesta</text><rect class="pr" x="286" y="166" width="150" height="8" rx="4"/><rect class="pr" x="286" y="182" width="136" height="8" rx="4"/><rect class="pr" x="286" y="198" width="96" height="8" rx="4"/>
+<text x="286" y="228" class="mut" font-size="11">A quién beneficia</text><rect class="ln" x="286" y="236" width="110" height="8" rx="4"/>
+<circle cx="420" cy="252" r="18" class="card"/><circle cx="420" cy="252" r="14" fill="none" class="stk" stroke-width="4"/>
+<circle cx="420" cy="252" r="14" fill="none" class="acs" stroke-width="4" stroke-dasharray="79 88" transform="rotate(-90 420 252)" stroke-linecap="round"/>
+<text x="420" y="256" text-anchor="middle" class="ink h" font-size="11">90</text></svg>

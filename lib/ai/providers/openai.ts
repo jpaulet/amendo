@@ -1,3 +1,4 @@
+import { consumeAIQuota } from "../quota"
 import type { AIProvider, AIMessage, AIResponse } from "../provider"
 
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions"
@@ -25,6 +26,8 @@ export class OpenAIProvider implements AIProvider {
     if (!this.isAvailable()) {
       throw new Error("OpenAI API key not configured")
     }
+    // Every paid call spends one unit of the shared budget (lib/ai/quota.ts).
+    await consumeAIQuota()
 
     const start = Date.now()
 

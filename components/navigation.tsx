@@ -9,7 +9,8 @@ import { useI18n } from "@/lib/i18n/provider"
 import { useAuth } from "@/components/auth-provider"
 import { useAdmin } from "@/components/admin-provider"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Menu, X, ChevronDown, Shield, Sparkles, LogOut, LayoutDashboard } from "lucide-react"
+import { Menu, X, ChevronDown, Sparkles, LogOut, LayoutDashboard } from "lucide-react"
+import { BrandLogo } from "@/components/brand-logo"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +21,7 @@ import {
 
 export function Navigation() {
   const [isOpen, setIsOpen] = useState(false)
-  const { t } = useI18n()
+  const { t, tx } = useI18n()
   const { user, logout } = useAuth()
   const { enabled: demoEnabled, adminBarVisible } = useAdmin()
 
@@ -29,14 +30,8 @@ export function Navigation() {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo — goes home */}
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-7 h-7 rounded bg-foreground flex items-center justify-center">
-              <Shield className="h-3.5 w-3.5 text-background" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-heading font-bold text-sm leading-tight tracking-tight">Democracy</span>
-              <span className="text-[9px] font-mono text-muted-foreground leading-none tracking-widest uppercase">Project</span>
-            </div>
+          <Link href="/" className="flex items-center gap-2 group" aria-label={tx("Amendo — inicio", "Amendo — home")}>
+            <BrandLogo />
           </Link>
 
           {/* Desktop Navigation — direct visible links */}
@@ -47,9 +42,12 @@ export function Navigation() {
             <Link href="/constitution" className="px-3 py-2 text-sm font-semibold text-foreground/80 hover:text-primary hover:bg-primary/5 rounded-lg transition-all">
               {t("nav.constitution")}
             </Link>
+            <Link href="/amendments" className="px-3 py-2 text-sm font-semibold text-foreground/80 hover:text-primary hover:bg-primary/5 rounded-lg transition-all">
+              {tx("Enmiendas", "Amendments")}
+            </Link>
             <Link href="/ai-lab" className="px-3 py-2 text-sm font-semibold text-foreground/80 hover:text-primary hover:bg-primary/5 rounded-lg transition-all flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5" />
-              Lab IA
+              {tx("Lab IA", "AI Lab")}
             </Link>
             <Link href="/categories" className="px-3 py-2 text-sm font-semibold text-foreground/80 hover:text-primary hover:bg-primary/5 rounded-lg transition-all">
               {t("nav.categories")}
@@ -61,7 +59,7 @@ export function Navigation() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="center">
                 <DropdownMenuItem asChild>
-                  <Link href="/get-started">Empezar</Link>
+                  <Link href="/get-started">{tx("Empezar", "Get started")}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
@@ -74,13 +72,13 @@ export function Navigation() {
                   <Link href="/faq">{t("nav.faq")}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/roadmap">Hoja de ruta</Link>
+                  <Link href="/roadmap">{tx("Hoja de ruta", "Roadmap")}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/manifesto">Manifiesto</Link>
+                  <Link href="/manifesto">{tx("Manifiesto", "Manifesto")}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/community-guidelines">Normas de la comunidad</Link>
+                  <Link href="/community-guidelines">{tx("Normas de la comunidad", "Community guidelines")}</Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -104,17 +102,17 @@ export function Navigation() {
                 <DropdownMenuContent align="end" className="w-48">
                   <DropdownMenuItem asChild>
                     <Link href="/dashboard" className="cursor-pointer">
-                      <LayoutDashboard className="h-4 w-4 mr-2" /> Panel
+                      <LayoutDashboard className="h-4 w-4 mr-2" /> {t("nav.dashboard")}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/proposals/new" className="cursor-pointer">
-                      <Sparkles className="h-4 w-4 mr-2" /> Nueva propuesta
+                      <Sparkles className="h-4 w-4 mr-2" /> {tx("Nueva propuesta", "New proposal")}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={logout} className="cursor-pointer text-destructive">
-                    <LogOut className="h-4 w-4 mr-2" /> Cerrar sesión
+                    <LogOut className="h-4 w-4 mr-2" /> {tx("Cerrar sesión", "Sign out")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -150,16 +148,17 @@ export function Navigation() {
             {[
               { href: "/proposals", label: t("nav.proposals") },
               { href: "/constitution", label: t("nav.constitution") },
-              { href: "/ai-lab", label: "Lab IA" },
+              { href: "/amendments", label: tx("Enmiendas", "Amendments") },
+              { href: "/ai-lab", label: tx("Lab IA", "AI Lab") },
               { href: "/categories", label: t("nav.categories") },
-              { href: "/get-started", label: "Empezar" },
+              { href: "/get-started", label: tx("Empezar", "Get started") },
               { href: "/dashboard", label: t("nav.dashboard") },
               { href: "/about", label: t("nav.about") },
               { href: "/how-it-works", label: t("nav.howItWorks") },
               { href: "/faq", label: t("nav.faq") },
-              { href: "/roadmap", label: "Hoja de ruta" },
-              { href: "/manifesto", label: "Manifiesto" },
-              { href: "/community-guidelines", label: "Normas de la comunidad" },
+              { href: "/roadmap", label: tx("Hoja de ruta", "Roadmap") },
+              { href: "/manifesto", label: tx("Manifiesto", "Manifesto") },
+              { href: "/community-guidelines", label: tx("Normas de la comunidad", "Community guidelines") },
             ].map((item) => (
               <Link
                 key={item.href}
@@ -188,7 +187,7 @@ export function Navigation() {
                   <Button variant="outline" size="sm" className="w-full cursor-pointer">{t("nav.signIn")}</Button>
                 </Link>
                 <Link href="/sign-up" className="flex-1" onClick={() => setIsOpen(false)}>
-                  <Button size="sm" className="w-full bg-foreground text-background hover:bg-foreground/90 cursor-pointer">Participate</Button>
+                  <Button size="sm" className="w-full bg-foreground text-background hover:bg-foreground/90 cursor-pointer">{t("nav.participate")}</Button>
                 </Link>
               </div>
             )}

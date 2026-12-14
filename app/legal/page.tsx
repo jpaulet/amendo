@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 
 export const metadata = createMetadata({
   title: "Legal",
-  description: "Privacy policy, terms of service, and cookie policy for Democracy Project.",
+  description: "Privacy policy, terms of service, and cookie policy for Amendo.",
   path: "/legal",
 })
 
@@ -20,7 +20,7 @@ export default function LegalPage() {
           <section>
             <h2 className="font-heading text-2xl font-bold">Privacy Policy — GDPR Compliance</h2>
             <p className="text-muted-foreground">
-              Democracy Project is designed for full GDPR compliance from the ground up, not retrofitted.
+              Amendo is designed for full GDPR compliance from the ground up, not retrofitted.
               We use advanced cryptographic methods to ensure vote anonymity.
             </p>
             <ul className="text-sm text-muted-foreground space-y-2">
@@ -37,7 +37,7 @@ export default function LegalPage() {
           <section>
             <h2 className="font-heading text-2xl font-bold">Terms of Service</h2>
             <p className="text-muted-foreground">
-              By using Democracy Project, you agree to participate constructively in democratic discourse.
+              By using Amendo, you agree to participate constructively in democratic discourse.
               The platform is provided for civic engagement and community decision-making purposes.
             </p>
             <ul className="text-sm text-muted-foreground space-y-2">
@@ -53,11 +53,10 @@ export default function LegalPage() {
           <section>
             <h2 className="font-heading text-2xl font-bold">Electoral Law Disclaimer</h2>
             <p className="text-muted-foreground">
-              Democracy Project&apos;s platform votes are community decision-making processes that derive their
+              Amendo&apos;s platform votes are community decision-making processes that derive their
               legitimacy from the voluntary agreement of participants, analogous to the internal governance of
               cooperatives or professional associations. They are not legally binding elections in the sense of
-              national electoral law. For institutional B2B clients, the voting infrastructure can be configured
-              to produce legally defensible results under applicable administrative law.
+              national electoral law.
             </p>
           </section>
 

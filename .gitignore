@@ -34,3 +34,10 @@ next-env.d.ts
 
 # playwright test artifacts
 /.playwright-mcp/
+.env*
+!.env.example
+
+# local tooling
+.claude/
+.playwright-mcp/
+*.tar.gz

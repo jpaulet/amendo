@@ -1,3 +1,4 @@
+import { consumeAIQuota } from "../quota"
 import type { AIProvider, AIMessage, AIResponse } from "../provider"
 
 export class GeminiProvider implements AIProvider {
@@ -23,6 +24,8 @@ export class GeminiProvider implements AIProvider {
     if (!this.isAvailable()) {
       throw new Error("Google AI API key not configured")
     }
+    // Every paid call spends one unit of the shared budget (lib/ai/quota.ts).
+    await consumeAIQuota()
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`
 

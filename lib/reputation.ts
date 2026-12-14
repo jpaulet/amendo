@@ -42,43 +42,45 @@ export const REPUTATION_ACTIONS: Record<string, ReputationAction> = {
 export interface ReputationLevel {
   level: number
   name: string
+  nameEn?: string
   minXP: number
   icon: string
   color: string
   privileges: string[]
+  privilegesEn?: string[]
 }
 
 export const REPUTATION_LEVELS: ReputationLevel[] = [
   {
-    level: 1, name: "Observador", minXP: 0, icon: "eye", color: "text-gray-500",
+    level: 1, name: "Observador", nameEn: "Observer", privilegesEn: ["Read proposals", "Vote on ideas"], minXP: 0, icon: "eye", color: "text-gray-500",
     privileges: ["Leer propuestas", "Votar ideas"],
   },
   {
-    level: 2, name: "Participante", minXP: 50, icon: "hand", color: "text-blue-500",
+    level: 2, name: "Participante", nameEn: "Participant", privilegesEn: ["Comment on ideas and drafts", "Create ideas", "Report content"], minXP: 50, icon: "hand", color: "text-blue-500",
     privileges: ["Comentar en ideas y borradores", "Crear ideas", "Reportar contenido"],
   },
   {
-    level: 3, name: "Contribuidor", minXP: 200, icon: "pen-line", color: "text-indigo-500",
+    level: 3, name: "Contribuidor", nameEn: "Contributor", privilegesEn: ["Suggest edits to drafts", "Vote on proposals", "Create drafts directly"], minXP: 200, icon: "pen-line", color: "text-indigo-500",
     privileges: ["Sugerir ediciones a borradores", "Votar en propuestas", "Crear borradores directamente"],
   },
   {
-    level: 4, name: "Editor", minXP: 500, icon: "file-edit", color: "text-purple-500",
+    level: 4, name: "Editor", nameEn: "Editor", privilegesEn: ["Edit others' drafts (with approval)", "Vote to promote proposals", "Access advanced statistics"], minXP: 500, icon: "file-edit", color: "text-purple-500",
     privileges: ["Editar borradores ajenos (con aprobación)", "Votar para promover propuestas", "Acceder a estadísticas avanzadas"],
   },
   {
-    level: 5, name: "Revisor", minXP: 1000, icon: "shield-check", color: "text-amber-500",
+    level: 5, name: "Revisor", nameEn: "Reviewer", privilegesEn: ["Join the review queue", "Moderate comments", "Mark content as reviewed"], minXP: 1000, icon: "shield-check", color: "text-amber-500",
     privileges: ["Participar en cola de revisión", "Moderar comentarios", "Marcar contenido como revisado"],
   },
   {
-    level: 6, name: "Curador", minXP: 2500, icon: "crown", color: "text-orange-500",
+    level: 6, name: "Curador", nameEn: "Curator", privilegesEn: ["Close/reopen duplicate ideas", "Edit any draft", "Priority access to expert sessions"], minXP: 2500, icon: "crown", color: "text-orange-500",
     privileges: ["Cerrar/reabrir ideas duplicadas", "Editar cualquier borrador", "Acceso prioritario a sesiones de expertos"],
   },
   {
-    level: 7, name: "Legislador Ciudadano", minXP: 5000, icon: "landmark", color: "text-emerald-500",
+    level: 7, name: "Legislador Ciudadano", nameEn: "Citizen Legislator", privilegesEn: ["Create proposals directly (skipping idea)", "Trust vote in reviews", "API data access"], minXP: 5000, icon: "landmark", color: "text-emerald-500",
     privileges: ["Crear propuestas directamente (sin pasar por idea)", "Voto de confianza en revisiones", "Acceso a API de datos"],
   },
   {
-    level: 8, name: "Arquitecto Democrático", minXP: 10000, icon: "gem", color: "text-rose-500",
+    level: 8, name: "Arquitecto Democrático", nameEn: "Democratic Architect", privilegesEn: ["Moderate proposals", "Nominate experts", "Full access to governance tools"], minXP: 10000, icon: "gem", color: "text-rose-500",
     privileges: ["Moderar propuestas", "Nominar expertos", "Acceso completo a herramientas de gobernanza"],
   },
 ]

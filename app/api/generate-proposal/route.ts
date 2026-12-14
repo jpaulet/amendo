@@ -2,6 +2,26 @@ import { NextRequest, NextResponse } from "next/server"
 import { buildAISystemPrompt } from "@/lib/ai-constitution"
 import { preScreenContent, type ContentFlag, type ModerationResult } from "@/lib/content-moderation"
 import { aiRegistry, initAI } from "@/lib/ai/index"
+import { heuristicBallot, normalizeBallot } from "@/lib/proposal-ballot"
+
+type Flag = { category: string; severity: string; reason: string }
+
+/** The prompt asks for {score: 0-100, explanation}; the UI reads a 0-1 number. */
+function normalizeCompatibility(raw: unknown): number | undefined {
+  const v = raw && typeof raw === "object" ? (raw as { score?: unknown }).score : raw
+  const n = typeof v === "number" ? v : Number(v)
+  if (!Number.isFinite(n)) return undefined
+  return Math.max(0, Math.min(1, n > 1 ? n / 100 : n))
+}
+
+/** Every response carries a ballot: the AI's if usable, else one built from the idea. */
+function withBallot<T extends Record<string, unknown>>(result: T, idea: string, flags: Flag[]) {
+  return {
+    ...result,
+    constitutionalCompatibility: normalizeCompatibility(result.constitutionalCompatibility),
+    ballot: normalizeBallot(result.ballot, flags) ?? heuristicBallot(idea, flags),
+  }
+}
 
 interface JurisdictionInput {
   scope: "local" | "regional" | "autonomica" | "nacional"
@@ -80,6 +100,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { idea, jurisdiction } = body
+    const language: "es" | "en" = body.language === "en" ? "en" : "es"
 
     if (!idea || typeof idea !== "string") {
       return NextResponse.json(
@@ -126,14 +147,14 @@ export async function POST(request: NextRequest) {
         mockResult.constitutionalCompatibility = 0.4
         mockResult.humanRightsAssessment = "Content has been flagged for human review. " + preScreen.flags.map((f) => f.reason).join(" ")
       }
-      return NextResponse.json(mockResult)
+      return NextResponse.json(withBallot(mockResult, idea, mockResult.flags))
     }
 
     // ─── Step 4: Build AI system prompt and call provider ────────────
-    const systemPrompt = buildAISystemPrompt(selectedCountry)
+    const systemPrompt = buildAISystemPrompt(selectedCountry, language)
 
     const scope = jurisdictionInput.scope
-    const userPrompt = `Idea del ciudadano: "${idea}"\nPaís: España\nÁmbito: ${scope}${jurisdictionInput.comunidadAutonoma ? `\nComunidad Autónoma: ${jurisdictionInput.comunidadAutonoma}` : ""}${preScreenWarning}\n\nGenera la propuesta legislativa completa como JSON.`
+    const userPrompt = `Idea del ciudadano: "${idea}"\nPaís: España\nÁmbito: ${scope}${language === "en" ? "\nIdioma de respuesta: inglés (English)" : ""}${jurisdictionInput.comunidadAutonoma ? `\nComunidad Autónoma: ${jurisdictionInput.comunidadAutonoma}` : ""}${preScreenWarning}\n\nGenera la propuesta legislativa completa como JSON.`
 
     try {
       const aiResponse = await provider.complete(
@@ -141,7 +162,7 @@ export async function POST(request: NextRequest) {
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
         ],
-        { maxTokens: 4096, temperature: 0.3, jsonMode: provider.id === "openai" || provider.id === "gemini" },
+        { maxTokens: 6144, temperature: 0.3, jsonMode: provider.id === "openai" || provider.id === "gemini" },
       )
 
       const cleanContent = aiResponse.text
@@ -171,7 +192,7 @@ export async function POST(request: NextRequest) {
         : mergedFlags.some((f) => f.severity === "HIGH") ? "FLAGGED"
         : (result.status || "APPROVED")
 
-      return NextResponse.json({
+      return NextResponse.json(withBallot({
         ...result,
         status: mergedStatus,
         flags: mergedFlags,
@@ -179,7 +200,7 @@ export async function POST(request: NextRequest) {
         provider: aiResponse.provider,
         model: aiResponse.model,
         latencyMs: aiResponse.latencyMs,
-      })
+      }, idea, mergedFlags))
     } catch (aiError) {
       console.error(`AI provider error (${provider.id}):`, aiError)
 
@@ -192,11 +213,12 @@ export async function POST(request: NextRequest) {
               { role: "system", content: systemPrompt },
               { role: "user", content: userPrompt },
             ],
-            { maxTokens: 4096, temperature: 0.3 },
+            { maxTokens: 6144, temperature: 0.3 },
           )
           const cleanContent = aiResponse.text.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim()
           const result = JSON.parse(cleanContent)
-          return NextResponse.json({ ...result, provider: aiResponse.provider, model: aiResponse.model, latencyMs: aiResponse.latencyMs })
+          const fbFlags = [...(preScreen.flags || []), ...(result.flags || [])]
+          return NextResponse.json(withBallot({ ...result, flags: fbFlags, provider: aiResponse.provider, model: aiResponse.model, latencyMs: aiResponse.latencyMs }, idea, fbFlags))
         } catch (fbErr) {
           console.error(`Fallback provider error (${fallback.id}):`, fbErr)
         }
@@ -204,7 +226,7 @@ export async function POST(request: NextRequest) {
 
       // All providers failed — return mock
       const mockResult = generateMockResponse(idea, jurisdictionInput)
-      return NextResponse.json(mockResult)
+      return NextResponse.json(withBallot(mockResult, idea, preScreen.flags || []))
     }
   } catch (error) {
     console.error("Generate proposal error:", error)
